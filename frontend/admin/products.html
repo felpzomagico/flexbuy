@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Produtos — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <style>
+    /* BUG FIX: overflow hidden no body evita tremida */
+    body { overflow-x: hidden; }
+    .drag-zone {
+      border: 2px dashed var(--gray-300); border-radius: var(--radius);
+      padding: 24px; text-align: center; cursor: pointer;
+      transition: all var(--transition); background: var(--gray-50);
+    }
+    .drag-zone:hover, .drag-zone.dragover {
+      border-color: var(--blue); background: var(--blue-light);
+    }
+    .drag-zone .dz-icon { font-size: 32px; margin-bottom: 8px; }
+    .drag-zone p { font-size: 13px; color: var(--gray-500); margin: 0; }
+    .drag-zone strong { color: var(--blue); }
+    .img-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .img-thumb {
+      width: 72px; height: 72px; border-radius: 8px; overflow: hidden;
+      position: relative; border: 2px solid var(--gray-200);
+    }
+    .img-thumb img { width:100%; height:100%; object-fit:cover; }
+    .img-thumb .rm { position:absolute; top:2px; right:2px; width:18px; height:18px;
+      border-radius:50%; background:rgba(239,68,68,.9); color:white; font-size:10px;
+      display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .status-toggle {
+      display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600;
+    }
+    .toggle { width:44px; height:24px; border-radius:100px; background:var(--gray-300);
+      position:relative; cursor:pointer; transition:background .2s; flex-shrink:0; }
+    .toggle.on { background:var(--success); }
+    .toggle::after { content:''; position:absolute; width:18px; height:18px; border-radius:50%;
+      background:white; top:3px; left:3px; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+    .toggle.on::after { left:23px; }
+  </style>
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">📦 Produtos</div>
+    <div class="topbar-right">
+      <input class="search-input" type="text" placeholder="🔍 Buscar..." id="search-input" oninput="filterProducts()">
+      <select id="status-filter" onchange="filterProducts()" style="padding:7px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px">
+        <option value="">Todos</option><option value="1">Ativos</option><option value="0">Inativos</option>
+      </select>
+      <button class="topbar-btn primary" onclick="openNew()">➕ Novo Produto</button>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📦 Catálogo</div>
+        <span id="prod-count" style="font-size:12px;color:var(--gray-500)"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Produto</th><th>Categoria</th><th>Fornecedor 🔒</th><th>Preço</th><th>Margem</th><th>Status</th><th>Destaques</th><th>Ações</th></tr></thead>
+          <tbody id="products-body">
+            <tr><td colspan="8" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Produto -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Novo Produto</div>
+      <button class="modal-close" onclick="Modal.close('product-modal')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <input type="hidden" id="p-id">
+
+      <!-- Status toggle -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:12px;background:var(--gray-50);border-radius:var(--radius)">
+        <span style="font-size:13px;font-weight:700">Status do Produto</span>
+        <div class="status-toggle">
+          <span id="status-label" style="color:var(--success)">Ativo</span>
+          <div class="toggle on" id="status-toggle" onclick="toggleStatus()"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Nome do Produto *</label>
+          <input type="text" id="p-name" placeholder="Nome do produto">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Descrição</label>
+        <textarea id="p-desc" placeholder="Descrição detalhada..."></textarea>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label>Preço de Venda (R$) *</label><input type="number" id="p-price" placeholder="0.00" step="0.01" oninput="calcMargin()"></div>
+        <div class="form-group"><label>Preço Original (riscado)</label><input type="number" id="p-orig" placeholder="0.00" step="0.01"></div>
+        <div class="form-group"><label>Custo Fornecedor 🔒</label><input type="number" id="p-cost" placeholder="0.00" step="0.01" oninput="calcMargin()"></div>
+      </div>
+      <div id="margin-display" style="font-size:12px;font-weight:700;margin-top:-8px;margin-bottom:12px"></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Categoria</label>
+          <select id="p-category"><option value="">Selecionar...</option></select>
+        </div>
+        <div class="form-group">
+          <label>Fornecedor 🔒</label>
+          <select id="p-supplier"><option value="">Selecionar...</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Prazo de Entrega</label><input type="text" id="p-ship" placeholder="3-7 dias"></div>
+        <div class="form-group"><label>Estoque</label><input type="number" id="p-stock" placeholder="999"></div>
+      </div>
+      <div class="form-group">
+        <label>URL do Fornecedor 🔒</label>
+        <input type="url" id="p-sup-url" placeholder="https://fornecedor.com/produto">
+      </div>
+
+      <!-- Image upload drag & drop -->
+      <div class="form-group">
+        <label>Imagens do Produto</label>
+        <div class="drag-zone" id="drag-zone" onclick="document.getElementById('img-input').click()"
+          ondragover="event.preventDefault();this.classList.add('dragover')"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="handleDrop(event)">
+          <div class="dz-icon">🖼️</div>
+          <p><strong>Clique</strong> ou arraste imagens aqui</p>
+          <p>PNG, JPG · Máx 5 imagens · Cole URLs abaixo</p>
+        </div>
+        <input type="file" id="img-input" accept="image/*" multiple style="display:none" onchange="handleFiles(this.files)">
+        <div class="img-previews" id="img-previews"></div>
+        <div class="form-group" style="margin-top:8px">
+          <label style="font-size:11px;color:var(--gray-500)">Ou cole URLs (uma por linha):</label>
+          <textarea id="p-img-urls" placeholder="https://..." style="min-height:60px" oninput="syncUrlsToImages()"></textarea>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Tags (separadas por vírgula)</label>
+        <input type="text" id="p-tags" placeholder="smartphone, capa, proteção">
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <label class="form-check"><input type="checkbox" id="p-featured"> ⭐ Destaque</label>
+        <label class="form-check"><input type="checkbox" id="p-bestseller"> 🔥 Mais Vendido</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('product-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProduct()" id="save-btn">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Confirmar exclusão -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header"><div class="modal-title">🗑️ Confirmar Exclusão</div><button class="modal-close" onclick="Modal.close('del-modal')">✕</button></div>
+    <div class="modal-body"><p>Tem certeza que deseja remover <strong id="del-name"></strong>?</p></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('del-modal')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmDelete()" id="del-btn">🗑️ Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById('sidebar-root').innerHTML = renderSidebar('products');
+
+let allProducts=[], categories=[], suppliers=[], deleteId=null;
+let productImages=[], isActive=true;
+
+async function loadMeta(){
+  categories = await Api.get('/admin/categories');
+  suppliers  = await Api.get('/admin/suppliers');
+  const cs = document.getElementById('p-category');
+  const ss = document.getElementById('p-supplier');
+  categories.forEach(c => cs.innerHTML += `<option value="${c.id}">${c.icon} ${c.name}</option>`);
+  suppliers.forEach(s  => ss.innerHTML += `<option value="${s.id}">🌍 ${s.name} (${s.country})</option>`);
+}
+
+async function loadProducts(){
+  try {
+    allProducts = await Api.get('/products/admin/list');
+    document.getElementById('prod-count').textContent = `${allProducts.length} produtos`;
+    renderTable(allProducts);
+  } catch(e){ Toast.show('Erro: '+e.message,'error'); }
+}
+
+function renderTable(prods){
+  if(!prods.length){
+    document.getElementById('products-body').innerHTML='<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📦</div><h4>Nenhum produto</h4></div></td></tr>';
+    return;
+  }
+  document.getElementById('products-body').innerHTML = prods.map(p=>{
+    const margin = p.cost_price ? Math.round(((p.price-p.cost_price)/p.price)*100) : null;
+    const img = p.images&&p.images[0] ? p.images[0] : 'https://via.placeholder.com/48?text=F';
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <img class="prod-thumb" src="${img}" onerror="this.src='https://via.placeholder.com/48?text=F'" alt="">
+          <div>
+            <div style="font-weight:600;font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div>
+            <div style="font-size:11px;color:var(--gray-500)">${p.slug}</div>
+          </div>
+        </div>
+      </td>
+      <td><span class="badge badge-blue">${p.category_name||'—'}</span></td>
+      <td>
+        <div style="font-size:12px;font-weight:600">${p.supplier_name||'—'}</div>
+        ${p.supplier_url?`<a href="${p.supplier_url}" target="_blank" style="font-size:10px;color:var(--blue)">🔗 Link</a>`:''}
+      </td>
+      <td>
+        <div style="font-weight:700;color:var(--orange)">${fmt(p.price)}</div>
+        ${p.original_price?`<div style="font-size:11px;color:var(--gray-400);text-decoration:line-through">${fmt(p.original_price)}</div>`:''}
+      </td>
+      <td>${margin!==null?`<span class="badge ${margin>50?'badge-green':margin>30?'badge-orange':'badge-red'}">${margin}%</span>`:'<span class="badge badge-gray">—</span>'}</td>
+      <td>
+        <div class="toggle ${p.is_active?'on':''}" onclick="quickToggleStatus(${p.id},${p.is_active?0:1},this)" title="${p.is_active?'Ativo — clique para desativar':'Inativo — clique para ativar'}"></div>
+      </td>
+      <td>
+        ${p.is_featured?'<span class="badge badge-orange" title="Destaque">⭐</span> ':''}
+        ${p.is_bestseller?'<span class="badge badge-red" title="Mais vendido">🔥</span>':''}
+      </td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="openEdit(${p.id})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="openDelete(${p.id},'${p.name.replace(/'/g,"\\'")}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function quickToggleStatus(id, newStatus, el){
+  const p = allProducts.find(x=>x.id===id);
+  if(!p) return;
+  try {
+    await Api.put(`/products/admin/${id}`, {...p, images: p.images||[], tags: p.tags||[], is_active: newStatus});
+    el.classList.toggle('on', !!newStatus);
+    p.is_active = newStatus;
+    Toast.show(newStatus ? 'Produto ativado' : 'Produto desativado', 'success');
+  } catch(e){ Toast.show(e.message,'error'); }
+}
+
+function filterProducts(){
+  const q  = document.getElementById('search-input').value.toLowerCase();
+  const st = document.getElementById('status-filter').value;
+  let filtered = allProducts;
+  if(q) filtered = filtered.filter(p => p.name.toLowerCase().includes(q)||(p.category_name||'').toLowerCase().includes(q));
+  if(st !== '') filtered = filtered.filter(p => String(p.is_active) === st);
+  renderTable(filtered);
+}
+
+function toggleStatus(){
+  isActive = !isActive;
+  const t = document.getElementById('status-toggle');
+  const l = document.getElementById('status-label');
+  t.classList.toggle('on', isActive);
+  l.textContent = isActive ? 'Ativo' : 'Inativo';
+  l.style.color = isActive ? 'var(--success)' : 'var(--danger)';
+}
+
+function calcMargin(){
+  const price = parseFloat(document.getElementById('p-price').value)||0;
+  const cost  = parseFloat(document.getElementById('p-cost').value)||0;
+  const el    = document.getElementById('margin-display');
+  if(price > 0 && cost > 0){
+    const m = Math.round(((price-cost)/price)*100);
+    el.textContent = `Margem: ${m}% · Lucro: ${fmt(price-cost)}`;
+    el.style.color = m > 50 ? 'var(--success)' : m > 30 ? 'var(--warning)' : 'var(--danger)';
+  } else { el.textContent=''; }
+}
+
+// ── Image handling ────────────────────────────────────────────
+function handleFiles(files){
+  Array.from(files).slice(0, 5-productImages.length).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => { productImages.push(e.target.result); renderPreviews(); };
+    reader.readAsDataURL(file);
+  });
+}
+function handleDrop(e){
+  e.preventDefault(); document.getElementById('drag-zone').classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+}
+function syncUrlsToImages(){
+  const urls = document.getElementById('p-img-urls').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  // Merge: keep base64, replace url-based
+  const b64  = productImages.filter(i=>i.startsWith('data:'));
+  productImages = [...b64, ...urls].slice(0,5);
+  renderPreviews();
+}
+function renderPreviews(){
+  document.getElementById('img-previews').innerHTML = productImages.map((src,i)=>`
+    <div class="img-thumb">
+      <img src="${src}" onerror="this.src='https://via.placeholder.com/72?text=Erro'">
+      <div class="rm" onclick="removeImg(${i})">✕</div>
+    </div>`).join('');
+}
+function removeImg(i){ productImages.splice(i,1); renderPreviews(); }
+
+function resetForm(){
+  ['p-id','p-name','p-desc','p-price','p-orig','p-cost','p-sup-url','p-tags','p-ship'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('p-stock').value='999';
+  document.getElementById('p-img-urls').value='';
+  document.getElementById('p-category').value='';
+  document.getElementById('p-supplier').value='';
+  document.getElementById('p-featured').checked=false;
+  document.getElementById('p-bestseller').checked=false;
+  document.getElementById('margin-display').textContent='';
+  productImages=[]; renderPreviews();
+  isActive=true;
+  document.getElementById('status-toggle').classList.add('on');
+  document.getElementById('status-label').textContent='Ativo';
+  document.getElementById('status-label').style.color='var(--success)';
+}
+
+function openNew(){ resetForm(); document.getElementById('modal-title').textContent='➕ Novo Produto'; Modal.open('product-modal'); }
+
+function openEdit(id){
+  const p = allProducts.find(x=>x.id===id); if(!p) return;
+  resetForm();
+  document.getElementById('modal-title').textContent='✏️ Editar Produto';
+  document.getElementById('p-id').value       = p.id;
+  document.getElementById('p-name').value     = p.name;
+  document.getElementById('p-desc').value     = p.description||'';
+  document.getElementById('p-price').value    = p.price;
+  document.getElementById('p-orig').value     = p.original_price||'';
+  document.getElementById('p-cost').value     = p.cost_price||'';
+  document.getElementById('p-category').value = p.category_id||'';
+  document.getElementById('p-supplier').value = p.supplier_id||'';
+  document.getElementById('p-sup-url').value  = p.supplier_url||'';
+  document.getElementById('p-ship').value     = p.shipping_days||'';
+  document.getElementById('p-stock').value    = p.stock||999;
+  document.getElementById('p-tags').value     = (p.tags||[]).join(', ');
+  document.getElementById('p-featured').checked   = !!p.is_featured;
+  document.getElementById('p-bestseller').checked = !!p.is_bestseller;
+  productImages = [...(p.images||[])];
+  document.getElementById('p-img-urls').value = productImages.filter(i=>!i.startsWith('data:')).join('\n');
+  renderPreviews(); calcMargin();
+  isActive = !!p.is_active;
+  document.getElementById('status-toggle').classList.toggle('on',isActive);
+  document.getElementById('status-label').textContent = isActive?'Ativo':'Inativo';
+  document.getElementById('status-label').style.color = isActive?'var(--success)':'var(--danger)';
+  Modal.open('product-modal');
+}
+
+function openDelete(id,name){ deleteId=id; document.getElementById('del-name').textContent=name; Modal.open('del-modal'); }
+
+async function confirmDelete(){
+  if(!deleteId) return;
+  const btn=document.getElementById('del-btn'); btn.textContent='Removendo...'; btn.disabled=true;
+  try { await Api.del(`/products/admin/${deleteId}`); Toast.show('Produto removido!','success'); Modal.close('del-modal'); loadProducts(); }
+  catch(e){ Toast.show(e.message,'error'); }
+  btn.textContent='🗑️ Excluir'; btn.disabled=false; deleteId=null;
+}
+
+async function saveProduct(){
+  const id   = document.getElementById('p-id').value;
+  const name = document.getElementById('p-name').value.trim();
+  const price = parseFloat(document.getElementById('p-price').value);
+  if(!name||!price){ Toast.show('Nome e preço obrigatórios!','warning'); return; }
+
+  const payload = {
+    name, description: document.getElementById('p-desc').value,
+    price, original_price: parseFloat(document.getElementById('p-orig').value)||null,
+    cost_price: parseFloat(document.getElementById('p-cost').value)||null,
+    stock: parseInt(document.getElementById('p-stock').value)||999,
+    images: productImages,
+    category_id: document.getElementById('p-category').value||null,
+    supplier_id:  document.getElementById('p-supplier').value||null,
+    supplier_url: document.getElementById('p-sup-url').value,
+    tags: document.getElementById('p-tags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    shipping_days: document.getElementById('p-ship').value||'3-7 dias',
+    is_active:     isActive,
+    is_featured:   document.getElementById('p-featured').checked,
+    is_bestseller: document.getElementById('p-bestseller').checked,
+  };
+
+  const btn=document.getElementById('save-btn'); btn.textContent='Salvando...'; btn.disabled=true;
+  try {
+    if(id) { await Api.put(`/products/admin/${id}`,payload); Toast.show('Produto atualizado! ✅','success'); }
+    else   { await Api.post('/products/admin/create',payload); Toast.show('Produto criado! ✅','success'); }
+    Modal.close('product-modal'); loadProducts();
+  } catch(e){ Toast.show(e.message,'error'); }
+  btn.textContent='💾 Salvar'; btn.disabled=false;
+}
+
+loadMeta().then(loadProducts);
+if(new URLSearchParams(location.search).get('new')==='1') setTimeout(openNew,500);
+</script>
+</body>
+</html>

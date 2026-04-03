@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Pedidos — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">🛒 Pedidos</div>
+    <div class="topbar-right">
+      <input class="search-input" type="text" placeholder="🔍 Pedido ou cliente..." id="search-input" oninput="filterOrders()">
+      <select id="status-filter" onchange="filterOrders()" style="padding:7px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px">
+        <option value="">Todos status</option>
+        <option value="pending">Aguardando</option>
+        <option value="processing">Processando</option>
+        <option value="shipped">Enviado</option>
+        <option value="delivered">Entregue</option>
+        <option value="cancelled">Cancelado</option>
+      </select>
+      <select id="pay-filter" onchange="filterOrders()" style="padding:7px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px">
+        <option value="">Todos pagamentos</option>
+        <option value="pending">Pendente</option>
+        <option value="paid">Pago</option>
+      </select>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🛒 Lista de Pedidos</div>
+        <span id="order-count" style="font-size:12px;color:var(--gray-500)"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Pagamento</th><th>Status</th><th>Data</th><th>Ações</th></tr></thead>
+          <tbody id="orders-body">
+            <tr><td colspan="7" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="order-modal">
+  <div class="modal" style="max-width:660px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Pedido</div>
+      <button class="modal-close" onclick="Modal.close('order-modal')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height:72vh;overflow-y:auto" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('order-modal')">Fechar</button>
+      <button class="btn btn-ghost btn-sm" onclick="genTracking()">📦 Gerar Rastreio</button>
+      <button class="btn btn-primary" onclick="saveStatus()">✅ Salvar Status</button>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById("sidebar-root").innerHTML = renderSidebar("orders");
+let allOrders=[], currentId=null;
+
+async function loadOrders(){
+  try {
+    allOrders = await Api.get("/orders/admin/list");
+    document.getElementById("order-count").textContent = allOrders.length + " pedidos";
+    renderTable(allOrders);
+    const pending = allOrders.filter(o=>o.order_status==="pending").length;
+    const b=document.getElementById("pending-badge");
+    if(b&&pending>0){b.textContent=pending;b.style.display="inline";}
+  } catch(e){ Toast.show("Erro: "+e.message,"error"); }
+}
+
+function renderTable(list){
+  if(!list.length){
+    document.getElementById("orders-body").innerHTML="<tr><td colspan=\"7\"><div class=\"empty-state\"><div class=\"empty-icon\">🛒</div><h4>Nenhum pedido</h4></div></td></tr>";
+    return;
+  }
+  document.getElementById("orders-body").innerHTML = list.map(o=>`
+    <tr>
+      <td><strong style="color:var(--blue)">${o.order_number}</strong><div style="font-size:10px;color:var(--gray-400)">${o.payment_method}</div></td>
+      <td><div style="font-weight:600">${o.customer_name}</div><div style="font-size:11px;color:var(--gray-500)">${o.customer_email}</div></td>
+      <td style="font-weight:700;color:var(--orange)">${fmt(o.total)}</td>
+      <td><span class="badge ${PAY_BADGE[o.payment_status]||"badge-gray"}">${PAY_LABEL[o.payment_status]||o.payment_status}</span></td>
+      <td><span class="badge ${STATUS_BADGE[o.order_status]||"badge-gray"}">${STATUS_LABEL[o.order_status]||o.order_status}</span></td>
+      <td style="font-size:12px;color:var(--gray-500)">${fmtDate(o.created_at)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewOrder(${o.id})">👁️ Ver</button></td>
+    </tr>`).join("");
+}
+
+function filterOrders(){
+  const q=document.getElementById("search-input").value.toLowerCase();
+  const st=document.getElementById("status-filter").value;
+  const pay=document.getElementById("pay-filter").value;
+  let f=allOrders;
+  if(q) f=f.filter(o=>o.order_number.toLowerCase().includes(q)||o.customer_name.toLowerCase().includes(q));
+  if(st) f=f.filter(o=>o.order_status===st);
+  if(pay) f=f.filter(o=>o.payment_status===pay);
+  renderTable(f);
+}
+
+function viewOrder(id){
+  currentId=id;
+  const o=allOrders.find(x=>x.id===id); if(!o) return;
+  document.getElementById("modal-title").textContent="Pedido "+o.order_number;
+  document.getElementById("modal-body").innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+      <div><div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:4px">CLIENTE</div>
+        <div style="font-weight:600">${o.customer_name}</div>
+        <div style="font-size:12px;color:var(--gray-500)">${o.customer_email}</div>
+        <div style="font-size:12px;color:var(--gray-500)">${o.customer_phone||"—"}</div>
+        <div style="font-size:12px;color:var(--gray-500);margin-top:4px"><strong style="color:var(--gray-600)">CPF:</strong> ${o.customer_cpf||"—"}</div></div>
+      <div><div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:4px">ENTREGA</div>
+        <div style="font-size:13px">${o.address}</div>
+        <div style="font-size:13px">${o.city} - ${o.state} · CEP ${o.zip_code}</div></div>
+    </div>
+    <div style="background:var(--gray-50);border-radius:8px;padding:14px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:8px">ITENS + FORNECEDOR 🔒</div>
+      ${o.items.map(item=>`<div style="border-bottom:1px solid var(--gray-100);padding:8px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px">
+          <span>${item.name} <strong style="color:var(--gray-500)">× ${item.quantity}</strong></span>
+          <span style="font-weight:700">${fmt(item.price*item.quantity)}</span>
+        </div>
+        ${item.supplier_name?`<div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
+          <span style="font-size:11px;background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:4px;font-weight:600">🏭 ${item.supplier_name}</span>
+          ${item.supplier_url?`<a href="${item.supplier_url}" target="_blank" style="font-size:11px;color:var(--blue);font-weight:600">🔗 Ver fornecedor</a>`:""}
+          ${item.cost_price?`<span style="font-size:11px;color:var(--success);font-weight:600">Custo: ${fmt(item.cost_price)}</span>`:""}
+        </div>`:""}
+      </div>`).join("")}
+      <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;margin-top:8px;color:var(--orange)">
+        <span>Total</span><span>${fmt(o.total)}</span>
+      </div>
+    </div>
+    <div style="background:${o.payment_status==="paid"?"#ECFDF5":"#FEF3C7"};border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px">
+      <strong>${o.payment_status==="paid"?"✅ Pagamento confirmado":"⏳ Aguardando pagamento"}</strong>
+      · ${o.payment_method==="pix"?"PIX":o.payment_method==="card"?"Cartão":"Boleto"}
+      ${o.paid_at?` · Pago: ${fmtDate(o.paid_at)}`:""}
+      ${o.gateway_id?` · ID: ${o.gateway_id}`:""}
+    </div>
+    ${o.tracking_code?`<div style="background:var(--blue-light);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px">📦 <strong>Rastreio:</strong> <span style="font-family:monospace">${o.tracking_code}</span></div>`:""}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Status do Pedido</label>
+        <select id="modal-status">
+          <option value="pending" ${o.order_status==="pending"?"selected":""}>⏳ Aguardando</option>
+          <option value="processing" ${o.order_status==="processing"?"selected":""}>⚙️ Processando</option>
+          <option value="shipped" ${o.order_status==="shipped"?"selected":""}>🚚 Enviado</option>
+          <option value="delivered" ${o.order_status==="delivered"?"selected":""}>✅ Entregue</option>
+          <option value="cancelled" ${o.order_status==="cancelled"?"selected":""}>❌ Cancelado</option>
+        </select></div>
+      <div class="form-group"><label>Código de Rastreio</label>
+        <input type="text" id="modal-tracking" value="${o.tracking_code||""}" placeholder="XX123456789BR"></div>
+    </div>`;
+  Modal.open("order-modal");
+}
+
+async function genTracking(){
+  if(!currentId) return;
+  try {
+    const res=await Api.post(`/orders/admin/${currentId}/generate-tracking`,{});
+    document.getElementById("modal-tracking").value=res.tracking_code;
+    document.getElementById("modal-status").value="shipped";
+    Toast.show("Rastreio: "+res.tracking_code,"success");
+  } catch(e){ Toast.show(e.message,"error"); }
+}
+
+async function saveStatus(){
+  if(!currentId) return;
+  try {
+    await Api.put(`/orders/admin/${currentId}/status`,{
+      status:document.getElementById("modal-status").value,
+      tracking_code:document.getElementById("modal-tracking").value.trim()
+    });
+    Toast.show("Status atualizado!","success");
+    Modal.close("order-modal"); loadOrders();
+  } catch(e){ Toast.show(e.message,"error"); }
+}
+
+loadOrders();
+</script>
+</body>
+</html>

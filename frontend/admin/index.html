@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Dashboard — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <style>
+    .chart-wrap { position:relative; height:200px; margin-top:12px; }
+    .chart-bars { display:flex; align-items:flex-end; gap:8px; height:180px; padding:0 4px; }
+    .chart-bar-group { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; }
+    .chart-bar { width:100%; border-radius:6px 6px 0 0; background:var(--blue); transition:height .6s cubic-bezier(.4,0,.2,1); cursor:pointer; position:relative; min-height:4px; }
+    .chart-bar:hover { background:var(--orange); }
+    .chart-bar:hover::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--gray-900); color:white; font-size:11px; padding:4px 8px; border-radius:6px; white-space:nowrap; z-index:10; }
+    .chart-label { font-size:10px; color:var(--gray-500); }
+    .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:20px; }
+    @media(max-width:1000px){ .kpi-grid{grid-template-columns:repeat(2,1fr)} }
+    .kpi { background:var(--white); border-radius:var(--radius-lg); padding:18px; border:1px solid var(--gray-100); position:relative; overflow:hidden; }
+    .kpi::after { content:attr(data-icon); position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:36px; opacity:.09; }
+    .kpi-label { font-size:11px; font-weight:700; color:var(--gray-500); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+    .kpi-val { font-family:var(--font-head); font-size:26px; font-weight:800; color:var(--black); }
+    .kpi-sub { font-size:11px; color:var(--success); font-weight:600; margin-top:3px; }
+    .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media(max-width:900px){ .two-col{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">📊 Dashboard</div>
+    <div class="topbar-right">
+      <span id="last-update" style="font-size:12px;color:var(--gray-500)"></span>
+      <button class="topbar-btn primary" onclick="load()">🔄 Atualizar</button>
+      <a href="/" target="_blank" class="topbar-btn outline">🛍️ Ver loja</a>
+    </div>
+  </div>
+  <div class="page-content">
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi" data-icon="💰"><div class="kpi-label">Receita Total</div><div class="kpi-val" id="k-revenue">—</div><div class="kpi-sub" id="k-rev-today"></div></div>
+      <div class="kpi" data-icon="🛒"><div class="kpi-label">Pedidos</div><div class="kpi-val" id="k-orders">—</div><div class="kpi-sub" id="k-ord-today"></div></div>
+      <div class="kpi" data-icon="👥"><div class="kpi-label">Clientes</div><div class="kpi-val" id="k-customers">—</div><div class="kpi-sub">cadastrados</div></div>
+      <div class="kpi" data-icon="📦"><div class="kpi-label">Produtos Ativos</div><div class="kpi-val" id="k-products">—</div><div class="kpi-sub">no catálogo</div></div>
+    </div>
+
+    <!-- Status dos pedidos -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+      <div style="background:#FFF7ED;border-radius:var(--radius);padding:14px;border:1px solid #FED7AA;text-align:center">
+        <div style="font-size:20px">⏳</div>
+        <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--orange)" id="s-pending">—</div>
+        <div style="font-size:11px;font-weight:600;color:#92400E">Aguardando</div>
+      </div>
+      <div style="background:var(--blue-light);border-radius:var(--radius);padding:14px;border:1px solid #BFDBFE;text-align:center">
+        <div style="font-size:20px">⚙️</div>
+        <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--blue)" id="s-paid">—</div>
+        <div style="font-size:11px;font-weight:600;color:var(--blue-dark)">Pagos</div>
+      </div>
+      <div style="background:#EDE9FE;border-radius:var(--radius);padding:14px;border:1px solid #C4B5FD;text-align:center">
+        <div style="font-size:20px">🚚</div>
+        <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:#5B21B6" id="s-shipped">—</div>
+        <div style="font-size:11px;font-weight:600;color:#5B21B6">Enviados</div>
+      </div>
+      <div style="background:#ECFDF5;border-radius:var(--radius);padding:14px;border:1px solid #A7F3D0;text-align:center">
+        <div style="font-size:20px">✅</div>
+        <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--success)" id="s-delivered">—</div>
+        <div style="font-size:11px;font-weight:600;color:#065F46">Entregues</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <!-- Gráfico de faturamento -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">📈 Faturamento (7 dias)</div></div>
+        <div class="card-body">
+          <div class="chart-wrap">
+            <div class="chart-bars" id="chart-bars">
+              <div class="loading-wrap"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top produtos -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">🔥 Top Produtos</div></div>
+        <div class="card-body" id="top-products">
+          <div class="loading-wrap"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pedidos recentes -->
+    <div class="card" style="margin-top:16px">
+      <div class="card-header">
+        <div class="card-title">🛒 Pedidos Recentes</div>
+        <button class="btn btn-ghost btn-sm" onclick="location.href='/admin/orders.html'">Ver todos →</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Pagamento</th><th>Status</th><th>Data</th></tr></thead>
+          <tbody id="recent-orders">
+            <tr><td colspan="6" style="text-align:center;padding:30px"><div class="spinner" style="margin:auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById('sidebar-root').innerHTML = renderSidebar('dashboard');
+
+async function load(){
+  try {
+    const d = await Api.get('/admin/dashboard');
+    document.getElementById('k-revenue').textContent   = fmt(d.revenue_total);
+    document.getElementById('k-rev-today').textContent = `+${fmt(d.revenue_today)} hoje`;
+    document.getElementById('k-orders').textContent    = d.orders_total;
+    document.getElementById('k-ord-today').textContent = `+${d.orders_today} hoje`;
+    document.getElementById('k-customers').textContent = d.total_customers;
+    document.getElementById('k-products').textContent  = d.total_products;
+    document.getElementById('s-pending').textContent   = d.orders_pending;
+    document.getElementById('s-paid').textContent      = d.orders_paid;
+    document.getElementById('s-shipped').textContent   = d.orders_shipped;
+    document.getElementById('s-delivered').textContent = d.orders_delivered;
+
+    // Badge sidebar
+    const b = document.getElementById('pending-badge');
+    if(b && d.orders_pending > 0){ b.textContent=d.orders_pending; b.style.display='inline'; }
+
+    // Chart
+    const chart = d.revenue_chart;
+    const maxRev = Math.max(...chart.map(r=>r.revenue), 1);
+    const bars = document.getElementById('chart-bars');
+    if(!chart.length){
+      bars.innerHTML = '<div style="width:100%;text-align:center;color:var(--gray-400);font-size:13px;padding-top:60px">Sem dados ainda</div>';
+    } else {
+      // Fill 7 days even if missing
+      const days = [];
+      for(let i=6;i>=0;i--){
+        const d2 = new Date(); d2.setDate(d2.getDate()-i);
+        const key = d2.toISOString().slice(0,10);
+        const found = chart.find(r=>r.day===key);
+        days.push({ label: d2.toLocaleDateString('pt-BR',{weekday:'short'}), revenue: found?found.revenue:0, orders: found?found.orders:0, day:key });
+      }
+      bars.innerHTML = days.map(day=>{
+        const h = Math.max(8, Math.round((day.revenue/maxRev)*160));
+        return `<div class="chart-bar-group">
+          <div class="chart-bar" style="height:${h}px" data-tip="${day.label}: ${fmt(day.revenue)} (${day.orders} pedidos)"></div>
+          <div class="chart-label">${day.label}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // Top products
+    document.getElementById('top-products').innerHTML = d.top_products.length
+      ? d.top_products.map((p,i)=>`
+        <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--gray-50)">
+          <div style="width:24px;height:24px;border-radius:50%;background:${i===0?'var(--orange)':i===1?'var(--blue)':'var(--gray-300)'};color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">${i+1}</div>
+          <div style="flex:1;font-size:13px;font-weight:600">${p.name}</div>
+          <div style="font-size:12px;color:var(--gray-500)">${p.sold_count} vendas</div>
+          <div style="font-weight:700;color:var(--orange);font-size:13px">${fmt(p.price)}</div>
+        </div>`).join('')
+      : '<div style="text-align:center;padding:30px;color:var(--gray-400)">Sem vendas ainda</div>';
+
+    // Recent orders
+    document.getElementById('recent-orders').innerHTML = d.recent_orders.length
+      ? d.recent_orders.map(o=>`
+        <tr>
+          <td><strong style="color:var(--blue)">${o.order_number}</strong></td>
+          <td>${o.customer_name}</td>
+          <td style="font-weight:700;color:var(--orange)">${fmt(o.total)}</td>
+          <td><span class="badge ${PAY_BADGE[o.payment_status]||'badge-gray'}">${PAY_LABEL[o.payment_status]||o.payment_status}</span></td>
+          <td><span class="badge ${STATUS_BADGE[o.order_status]||'badge-gray'}">${STATUS_LABEL[o.order_status]||o.order_status}</span></td>
+          <td style="font-size:12px;color:var(--gray-500)">${fmtDate(o.created_at)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--gray-400)">Nenhum pedido ainda</td></tr>';
+
+    document.getElementById('last-update').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+  } catch(e){ Toast.show('Erro ao carregar dashboard: '+e.message,'error'); }
+}
+
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

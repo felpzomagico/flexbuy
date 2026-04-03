@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Categorias — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar"><div class="topbar-title">🗂️ Categorias / Nichos</div><div class="topbar-right"><button class="topbar-btn primary" onclick="openNew()">➕ Nova</button></div></div>
+  <div class="page-content">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">🗂️ Categorias</div><span id="cat-count" style="font-size:12px;color:var(--gray-500)"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ícone</th><th>Nome</th><th>Slug</th><th>Ações</th></tr></thead>
+            <tbody id="cats-body"><tr><td colspan="4" style="text-align:center;padding:30px"><div class="spinner" style="margin:auto"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title" id="form-title">➕ Nova Categoria</div></div>
+        <div class="card-body">
+          <input type="hidden" id="c-id">
+          <div class="form-group"><label>Nome *</label><input type="text" id="c-name" placeholder="Ex: Eletrônicos"></div>
+          <div class="form-group"><label>Ícone (emoji)</label><input type="text" id="c-icon" placeholder="💻" maxlength="4">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+              ${" ".join([f'<span onclick="document.getElementById(\'c-icon\').value=\'{e}\'" style="cursor:pointer;font-size:22px">{e}</span>' for e in ["📱","⌚","💻","🏠","💄","🐾","👗","🌍","🎮","🏃","🍳","📚","🎁","🔧","⚡"]])}
+            </div>
+          </div>
+          <div class="form-group"><label>Descrição</label><textarea id="c-desc" placeholder="Descrição breve..."></textarea></div>
+          <div style="display:flex;gap:10px"><button class="btn btn-primary btn-full" onclick="saveCategory()">💾 Salvar</button><button class="btn btn-ghost" onclick="resetForm()">Limpar</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById("sidebar-root").innerHTML = renderSidebar("categories");
+let allCats=[];
+async function loadCats(){
+  try{ allCats=await Api.get("/admin/categories"); document.getElementById("cat-count").textContent=allCats.length+" categorias";
+    document.getElementById("cats-body").innerHTML=allCats.length?allCats.map(c=>`<tr>
+      <td style="font-size:24px">${c.icon}</td>
+      <td style="font-weight:600">${c.name}</td>
+      <td><code style="font-size:11px;background:var(--gray-100);padding:2px 6px;border-radius:4px">${c.slug}</code></td>
+      <td><div style="display:flex;gap:4px">
+        <button class="btn btn-ghost btn-sm" onclick="editCat(${c.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="delCat(${c.id})">🗑️</button>
+      </div></td>
+    </tr>`).join(""):"<tr><td colspan=\"4\" style=\"text-align:center;padding:30px;color:var(--gray-400)\">Nenhuma categoria</td></tr>";
+  } catch(e){ Toast.show("Erro: "+e.message,"error"); }
+}
+function openNew(){ resetForm(); }
+function editCat(id){ const c=allCats.find(x=>x.id===id); if(!c) return; document.getElementById("form-title").textContent="✏️ Editar Categoria"; document.getElementById("c-id").value=c.id; document.getElementById("c-name").value=c.name; document.getElementById("c-icon").value=c.icon; document.getElementById("c-desc").value=c.description||""; }
+async function delCat(id){ if(!confirm("Excluir categoria?")) return; try{ await Api.del(`/admin/categories/${id}`); Toast.show("Removida!","success"); loadCats(); } catch(e){ Toast.show(e.message,"error"); } }
+function resetForm(){ document.getElementById("form-title").textContent="➕ Nova Categoria"; ["c-id","c-name","c-icon","c-desc"].forEach(id=>document.getElementById(id).value=""); }
+async function saveCategory(){ const id=document.getElementById("c-id").value; const name=document.getElementById("c-name").value.trim(); if(!name){ Toast.show("Nome obrigatório!","warning"); return; } const payload={name,icon:document.getElementById("c-icon").value||"📦",description:document.getElementById("c-desc").value}; try{ if(id){ await Api.put(`/admin/categories/${id}`,payload); Toast.show("Atualizada!","success"); } else { await Api.post("/admin/categories",payload); Toast.show("Criada!","success"); } resetForm(); loadCats(); } catch(e){ Toast.show(e.message,"error"); } }
+loadCats();
+</script></body></html>

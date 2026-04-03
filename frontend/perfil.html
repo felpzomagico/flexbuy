@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Perfil — FlexBuy</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .profile-layout {
+      max-width: 1100px; margin: 0 auto;
+      padding: 24px 20px;
+      display: grid; grid-template-columns: 240px 1fr; gap: 24px;
+    }
+    @media(max-width:768px){ .profile-layout{grid-template-columns:1fr} }
+
+    /* ── Sidebar ─────────────────────────────────── */
+    .profile-sidebar {
+      background: var(--white); border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-100); overflow: hidden;
+      height: fit-content; position: sticky; top: 80px;
+    }
+    .sidebar-user {
+      padding: 24px 20px; text-align: center;
+      border-bottom: 1px solid var(--gray-100);
+      background: linear-gradient(135deg, var(--blue-light), #E0EAFE);
+    }
+    .avatar-wrap { position: relative; display: inline-block; margin-bottom: 10px; }
+    .avatar-img {
+      width: 72px; height: 72px; border-radius: 50%;
+      object-fit: cover; border: 3px solid var(--white);
+      box-shadow: var(--shadow);
+    }
+    .avatar-edit {
+      position: absolute; bottom: 0; right: 0;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--blue); color: var(--white);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; cursor: pointer; box-shadow: var(--shadow-sm);
+    }
+    .sidebar-user-name { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+    .sidebar-user-email { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+    .sidebar-menu { padding: 8px 0; }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 20px; font-size: 13px; font-weight: 500;
+      color: var(--gray-700); cursor: pointer;
+      transition: all var(--transition);
+      border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { background: var(--gray-50); color: var(--blue); }
+    .sidebar-item.active { background: var(--blue-light); color: var(--blue); border-left-color: var(--blue); font-weight: 700; }
+    .sidebar-item .s-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+
+    /* ── Main Panel ──────────────────────────────── */
+    .profile-main { display: flex; flex-direction: column; gap: 0; }
+    .panel {
+      background: var(--white); border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-100); overflow: hidden;
+      display: none;
+    }
+    .panel.active { display: block; }
+    .panel-header {
+      padding: 18px 24px; border-bottom: 1px solid var(--gray-100);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-family: var(--font-head); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .panel-body { padding: 24px; }
+
+    /* Avatar upload */
+    .avatar-upload-area {
+      display: flex; align-items: center; gap: 24px;
+      padding: 20px; background: var(--gray-50);
+      border-radius: var(--radius); margin-bottom: 24px;
+      border: 2px dashed var(--gray-300);
+    }
+    .avatar-large {
+      width: 90px; height: 90px; border-radius: 50%;
+      object-fit: cover; border: 3px solid var(--blue); flex-shrink: 0;
+    }
+    .avatar-actions { display: flex; flex-direction: column; gap: 8px; }
+    .avatar-actions small { font-size: 11px; color: var(--gray-500); }
+
+    /* Form grid */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width:600px){ .form-grid{grid-template-columns:1fr} }
+    .form-full { grid-column: 1 / -1; }
+
+    /* Gender selector */
+    .gender-options { display: flex; gap: 10px; margin-top: 4px; }
+    .gender-opt {
+      flex: 1; padding: 9px; border: 2px solid var(--gray-300);
+      border-radius: var(--radius); text-align: center; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: all var(--transition);
+      color: var(--gray-600);
+    }
+    .gender-opt.active { border-color: var(--blue); background: var(--blue-light); color: var(--blue); }
+
+    /* Address card */
+    .addr-card {
+      background: var(--gray-50); border-radius: var(--radius);
+      padding: 16px; border: 1px solid var(--gray-100);
+      margin-bottom: 12px; display: flex; align-items: start; gap: 12px;
+    }
+    .addr-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+    .addr-info { flex: 1; }
+    .addr-label { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+    .addr-default-badge { background: var(--success); color: var(--white); font-size: 9px; padding: 1px 5px; border-radius: 4px; }
+    .addr-name { font-size: 13px; font-weight: 600; }
+    .addr-text { font-size: 13px; color: var(--gray-600); }
+    .addr-actions { display: flex; gap: 6px; flex-shrink: 0; margin-top: 4px; }
+
+    /* Card display */
+    .card-visual {
+      background: linear-gradient(135deg, #1E3A8A, #2563EB);
+      border-radius: 14px; padding: 20px; color: var(--white);
+      margin-bottom: 12px; position: relative; overflow: hidden;
+      min-height: 120px;
+    }
+    .card-visual::after {
+      content: ''; position: absolute; right: -20px; top: -20px;
+      width: 120px; height: 120px; border-radius: 50%;
+      background: rgba(255,255,255,0.07);
+    }
+    .card-brand { font-size: 24px; margin-bottom: 12px; }
+    .card-number { font-size: 16px; font-family: monospace; letter-spacing: 3px; margin-bottom: 12px; }
+    .card-bottom { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.85; }
+    .card-holder { font-weight: 600; }
+    .card-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+    /* Password strength */
+    .pw-strength { height: 4px; border-radius: 4px; margin-top: 6px; transition: all 0.3s; }
+    .pw-strength.weak   { background: var(--danger); width: 33%; }
+    .pw-strength.medium { background: var(--warning); width: 66%; }
+    .pw-strength.strong { background: var(--success); width: 100%; }
+    .pw-hint { font-size: 11px; margin-top: 4px; }
+
+    /* Privacy toggles */
+    .privacy-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0; border-bottom: 1px solid var(--gray-100);
+    }
+    .privacy-item:last-child { border-bottom: none; }
+    .privacy-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .privacy-info p  { font-size: 12px; color: var(--gray-500); }
+    .toggle {
+      width: 44px; height: 24px; border-radius: 100px;
+      background: var(--gray-300); position: relative;
+      cursor: pointer; transition: background var(--transition); flex-shrink: 0;
+    }
+    .toggle.on { background: var(--blue); }
+    .toggle::after {
+      content: ''; position: absolute; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--white);
+      top: 3px; left: 3px; transition: left var(--transition);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle.on::after { left: 23px; }
+
+    /* Empty state */
+    .empty-mini { text-align: center; padding: 40px 20px; color: var(--gray-500); }
+    .empty-mini .e-icon { font-size: 40px; margin-bottom: 10px; }
+    .empty-mini h4 { font-size: 15px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.6); backdrop-filter: blur(4px); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity var(--transition); }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--white); border-radius: var(--radius-lg); max-width: 460px; width: 100%; box-shadow: var(--shadow-xl); transform: scale(.95); transition: transform var(--transition); }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-header { padding: 18px 24px; border-bottom: 1px solid var(--gray-100); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; }
+    .modal-close { width: 30px; height: 30px; border-radius: 8px; background: var(--gray-100); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; color: var(--gray-500); }
+    .modal-close:hover { background: var(--danger); color: var(--white); }
+    .modal-body { padding: 24px; }
+    .modal-footer { padding: 16px 24px; border-top: 1px solid var(--gray-100); display: flex; gap: 10px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <div class="breadcrumb">
+    <a href="/">Início</a><span>/</span><span>Meu Perfil</span>
+  </div>
+
+  <div class="profile-layout">
+    <!-- Sidebar -->
+    <aside class="profile-sidebar">
+      <div class="sidebar-user">
+        <div class="avatar-wrap">
+          <img class="avatar-img" id="sb-avatar" src="https://ui-avatars.com/api/?name=U&background=2563EB&color=fff&size=72" alt="Avatar">
+          <div class="avatar-edit" onclick="switchPanel('perfil')">✏️</div>
+        </div>
+        <div class="sidebar-user-name" id="sb-name">Carregando...</div>
+        <div class="sidebar-user-email" id="sb-email"></div>
+      </div>
+      <nav class="sidebar-menu">
+        <div class="sidebar-item active" data-panel="perfil" onclick="switchPanel('perfil')">
+          <span class="s-icon">👤</span> Meus Dados
+        </div>
+        <div class="sidebar-item" data-panel="pedidos" onclick="switchPanel('pedidos')">
+          <span class="s-icon">🛒</span> Minhas Compras
+        </div>
+        <div class="sidebar-item" data-panel="enderecos" onclick="switchPanel('enderecos')">
+          <span class="s-icon">📍</span> Endereços
+        </div>
+        <div class="sidebar-item" data-panel="cartoes" onclick="switchPanel('cartoes')">
+          <span class="s-icon">💳</span> Cartões Salvos
+        </div>
+        <div class="sidebar-item" data-panel="senha" onclick="switchPanel('senha')">
+          <span class="s-icon">🔒</span> Trocar Senha
+        </div>
+        <div class="sidebar-item" data-panel="privacidade" onclick="switchPanel('privacidade')">
+          <span class="s-icon">🛡️</span> Privacidade
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main content -->
+    <div class="profile-main">
+
+      <!-- ── Painel: Meus Dados ── -->
+      <div class="panel active" id="panel-perfil">
+        <div class="panel-header">
+          <div class="panel-title">👤 Meus Dados</div>
+          <button class="btn btn-blue btn-sm" onclick="saveProfile()" id="save-profile-btn">💾 Salvar</button>
+        </div>
+        <div class="panel-body">
+          <!-- Avatar -->
+          <div class="avatar-upload-area">
+            <img class="avatar-large" id="avatar-preview" src="https://ui-avatars.com/api/?name=U&background=2563EB&color=fff&size=90" alt="">
+            <div class="avatar-actions">
+              <div style="font-weight:700;font-size:14px">Foto de Perfil</div>
+              <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="handleAvatar(this)">
+              <button class="btn btn-blue btn-sm" onclick="document.getElementById('avatar-input').click()">📷 Alterar foto</button>
+              <small>JPG ou PNG até 2MB</small>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome completo *</label>
+              <input type="text" id="p-name" placeholder="Seu nome completo">
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="p-email" disabled style="background:var(--gray-100);color:var(--gray-500)">
+            </div>
+            <div class="form-group">
+              <label>Telefone / WhatsApp</label>
+              <input type="tel" id="p-phone" placeholder="(11) 99999-9999" oninput="maskPhone(this)">
+            </div>
+            <div class="form-group">
+              <label>CPF</label>
+              <input type="text" id="p-cpf" placeholder="000.000.000-00" oninput="maskCPF(this)">
+            </div>
+            <div class="form-group">
+              <label>Data de nascimento</label>
+              <input type="date" id="p-birth">
+            </div>
+            <div class="form-group">
+              <label>Gênero</label>
+              <div class="gender-options">
+                <div class="gender-opt" onclick="setGender('M',this)">♂ Masculino</div>
+                <div class="gender-opt" onclick="setGender('F',this)">♀ Feminino</div>
+                <div class="gender-opt" onclick="setGender('O',this)">⚧ Outro</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Painel: Minhas Compras ── -->
+      <div class="panel" id="panel-pedidos">
+        <div class="panel-header">
+          <div class="panel-title">🛒 Minhas Compras</div>
+          <a href="/pedidos" class="btn btn-ghost btn-sm">Ver todas →</a>
+        </div>
+        <div class="panel-body" id="orders-preview">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- ── Painel: Endereços ── -->
+      <div class="panel" id="panel-enderecos">
+        <div class="panel-header">
+          <div class="panel-title">📍 Meus Endereços</div>
+          <button class="btn btn-blue btn-sm" onclick="openModal('addr-modal')">+ Adicionar</button>
+        </div>
+        <div class="panel-body" id="addresses-list">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- ── Painel: Cartões ── -->
+      <div class="panel" id="panel-cartoes">
+        <div class="panel-header">
+          <div class="panel-title">💳 Cartões Salvos</div>
+          <button class="btn btn-blue btn-sm" onclick="openModal('card-modal')">+ Adicionar</button>
+        </div>
+        <div class="panel-body" id="cards-list">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- ── Painel: Senha ── -->
+      <div class="panel" id="panel-senha">
+        <div class="panel-header">
+          <div class="panel-title">🔒 Trocar Senha</div>
+        </div>
+        <div class="panel-body" style="max-width:440px">
+          <div class="form-group">
+            <label>Senha atual</label>
+            <input type="password" id="pw-current" placeholder="Sua senha atual">
+          </div>
+          <div class="form-group">
+            <label>Nova senha</label>
+            <input type="password" id="pw-new" placeholder="Mínimo 6 caracteres" oninput="checkPwStrength(this.value)">
+            <div class="pw-strength" id="pw-bar"></div>
+            <div class="pw-hint" id="pw-hint"></div>
+          </div>
+          <div class="form-group">
+            <label>Confirmar nova senha</label>
+            <input type="password" id="pw-confirm" placeholder="Repita a nova senha">
+          </div>
+          <button class="btn btn-blue" onclick="changePassword()">🔒 Alterar Senha</button>
+        </div>
+      </div>
+
+      <!-- ── Painel: Privacidade ── -->
+      <div class="panel" id="panel-privacidade">
+        <div class="panel-header">
+          <div class="panel-title">🛡️ Configurações de Privacidade</div>
+        </div>
+        <div class="panel-body">
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <h4>Notificações por email</h4>
+              <p>Receba atualizações de pedidos e promoções</p>
+            </div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <h4>Notificações WhatsApp</h4>
+              <p>Alertas de status do pedido via WhatsApp</p>
+            </div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <h4>Ofertas personalizadas</h4>
+              <p>Recomendações baseadas no seu histórico</p>
+            </div>
+            <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <h4>Perfil público</h4>
+              <p>Permitir que outros vejam suas avaliações</p>
+            </div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--gray-100)">
+            <button class="btn btn-ghost btn-sm" onclick="if(confirm('Tem certeza?'))Auth.logout()" style="color:var(--danger)">
+              🚪 Sair da conta
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Endereço -->
+  <div class="modal-overlay" id="addr-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📍 Novo Endereço</div>
+        <div class="modal-close" onclick="closeModal('addr-modal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Identificação</label>
+            <input type="text" id="a-label" placeholder="Casa, Trabalho...">
+          </div>
+          <div class="form-group">
+            <label>CEP *</label>
+            <input type="text" id="a-cep" placeholder="00000-000" oninput="fetchCEP(this.value)">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nome do destinatário *</label>
+          <input type="text" id="a-recipient" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Endereço completo *</label>
+          <input type="text" id="a-address" placeholder="Rua, número, complemento">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cidade *</label>
+            <input type="text" id="a-city">
+          </div>
+          <div class="form-group">
+            <label>Estado *</label>
+            <input type="text" id="a-state" maxlength="2">
+          </div>
+        </div>
+        <label class="form-check">
+          <input type="checkbox" id="a-default"> Definir como endereço padrão
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('addr-modal')">Cancelar</button>
+        <button class="btn btn-blue" onclick="saveAddress()">💾 Salvar Endereço</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar Cartão -->
+  <div class="modal-overlay" id="card-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">💳 Novo Cartão</div>
+        <div class="modal-close" onclick="closeModal('card-modal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <!-- Preview visual do cartão -->
+        <div class="card-visual" id="card-preview-visual">
+          <div class="card-brand" id="cp-brand">💳</div>
+          <div class="card-number" id="cp-number">•••• •••• •••• ••••</div>
+          <div class="card-bottom">
+            <div><div style="font-size:10px;opacity:.7">TITULAR</div><div class="card-holder" id="cp-holder">SEU NOME</div></div>
+            <div><div style="font-size:10px;opacity:.7">VALIDADE</div><div id="cp-expiry">MM/AA</div></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Número do cartão *</label>
+          <input type="text" id="c-number" placeholder="0000 0000 0000 0000" maxlength="19"
+            oninput="formatCardNumber(this); updatePreview()">
+          <div id="c-brand-display" style="font-size:12px;color:var(--blue);margin-top:4px;font-weight:600"></div>
+        </div>
+        <div class="form-group">
+          <label>Nome no cartão *</label>
+          <input type="text" id="c-holder" placeholder="NOME COMO NO CARTÃO" style="text-transform:uppercase"
+            oninput="this.value=this.value.toUpperCase(); updatePreview()">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Validade *</label>
+            <input type="text" id="c-expiry" placeholder="MM/AA" maxlength="5"
+              oninput="formatExpiry(this); updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>CVV *</label>
+            <input type="text" id="c-cvv" placeholder="•••" maxlength="4">
+          </div>
+        </div>
+        <label class="form-check">
+          <input type="checkbox" id="c-default"> Definir como cartão padrão
+        </label>
+        <div id="c-error" style="display:none;margin-top:10px;padding:8px 12px;background:#FEF2F2;border-radius:8px;font-size:12px;color:var(--danger);font-weight:600"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('card-modal')">Cancelar</button>
+        <button class="btn btn-blue" onclick="saveCard()">💾 Salvar Cartão</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    if (!Auth.isLoggedIn()) window.location.href = '/login?next=/perfil';
+
+    let selectedGender = '';
+    let userData = null;
+
+    // ── Panel switching ───────────────────────────────
+    function switchPanel(id) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      document.querySelector(`[data-panel="${id}"]`).classList.add('active');
+      if (id === 'pedidos')   loadOrdersPreview();
+      if (id === 'enderecos') loadAddresses();
+      if (id === 'cartoes')   loadCards();
+    }
+
+    function openModal(id)  { document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+
+    // ── Load user ─────────────────────────────────────
+    async function loadUser() {
+      try {
+        userData = await Api.get('/auth/me');
+        document.getElementById('sb-name').textContent = userData.name;
+        document.getElementById('sb-email').textContent = userData.email;
+        document.getElementById('p-name').value  = userData.name || '';
+        document.getElementById('p-email').value = userData.email || '';
+        document.getElementById('p-phone').value = userData.phone || '';
+        document.getElementById('p-cpf').value   = userData.cpf || '';
+        document.getElementById('p-birth').value = userData.birth_date || '';
+        if (userData.gender) setGender(userData.gender, null);
+        const av = userData.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=2563EB&color=fff&size=90`;
+        document.getElementById('avatar-preview').src = av;
+        document.getElementById('sb-avatar').src = av.replace('size=90','size=72');
+      } catch(e) { Toast.show('Erro ao carregar perfil', 'error'); }
+    }
+
+    function setGender(g, el) {
+      selectedGender = g;
+      document.querySelectorAll('.gender-opt').forEach(o => o.classList.remove('active'));
+      if (el) { el.classList.add('active'); }
+      else {
+        const idx = {M:0,F:1,O:2}[g];
+        const opts = document.querySelectorAll('.gender-opt');
+        if (opts[idx]) opts[idx].classList.add('active');
+      }
+    }
+
+    async function saveProfile() {
+      const btn = document.getElementById('save-profile-btn');
+      btn.textContent = 'Salvando...'; btn.disabled = true;
+      try {
+        await Api.put('/auth/update-profile', {
+          name: document.getElementById('p-name').value,
+          phone: document.getElementById('p-phone').value,
+          cpf: document.getElementById('p-cpf').value,
+          birth_date: document.getElementById('p-birth').value,
+          gender: selectedGender,
+          avatar: document.getElementById('avatar-preview').src,
+        });
+        const newName = document.getElementById('p-name').value;
+        document.getElementById('sb-name').textContent = newName;
+        Auth.setSession(Auth.getToken(), { ...Auth.getUser(), name: newName });
+        Toast.show('Perfil atualizado! ✅', 'success');
+      } catch(e) { Toast.show(e.message, 'error'); }
+      btn.textContent = '💾 Salvar'; btn.disabled = false;
+    }
+
+    function handleAvatar(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 2*1024*1024) { Toast.show('Imagem muito grande (máx 2MB)', 'error'); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('avatar-preview').src = e.target.result;
+        document.getElementById('sb-avatar').src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Password ──────────────────────────────────────
+    function checkPwStrength(pw) {
+      const bar  = document.getElementById('pw-bar');
+      const hint = document.getElementById('pw-hint');
+      if (!pw) { bar.className='pw-strength'; hint.textContent=''; return; }
+      const strong = pw.length >= 8 && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && /[^A-Za-z0-9]/.test(pw);
+      const medium = pw.length >= 6 && (/[A-Z]/.test(pw) || /[0-9]/.test(pw));
+      if (strong)      { bar.className='pw-strength strong'; hint.textContent='✅ Senha forte'; hint.style.color='var(--success)'; }
+      else if (medium) { bar.className='pw-strength medium'; hint.textContent='⚠️ Senha média'; hint.style.color='var(--warning)'; }
+      else             { bar.className='pw-strength weak';   hint.textContent='❌ Senha fraca'; hint.style.color='var(--danger)'; }
+    }
+
+    async function changePassword() {
+      const cur  = document.getElementById('pw-current').value;
+      const nw   = document.getElementById('pw-new').value;
+      const conf = document.getElementById('pw-confirm').value;
+      if (!cur || !nw) { Toast.show('Preencha todos os campos', 'warning'); return; }
+      if (nw !== conf) { Toast.show('As senhas não coincidem', 'error'); return; }
+      if (nw.length < 6) { Toast.show('Nova senha muito curta', 'error'); return; }
+      try {
+        await Api.put('/auth/change-password', { current_password: cur, new_password: nw });
+        Toast.show('Senha alterada com sucesso! 🔒', 'success');
+        ['pw-current','pw-new','pw-confirm'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('pw-bar').className = 'pw-strength';
+      } catch(e) { Toast.show(e.message, 'error'); }
+    }
+
+    // ── Orders Preview ────────────────────────────────
+    async function loadOrdersPreview() {
+      try {
+        const orders = await Api.get('/orders/my-orders');
+        const el = document.getElementById('orders-preview');
+        if (!orders.length) {
+          el.innerHTML = `<div class="empty-mini"><div class="e-icon">🛒</div><h4>Nenhuma compra ainda</h4><p>Seus pedidos aparecerão aqui</p><a href="/" class="btn btn-blue" style="margin-top:12px">Explorar produtos</a></div>`;
+          return;
+        }
+        const statusBadge = { pending:'badge-orange', processing:'badge-blue', shipped:'badge-purple', delivered:'badge-green', cancelled:'badge-red' };
+        const statusLabel = { pending:'Aguardando', processing:'Processando', shipped:'Enviado', delivered:'Entregue', cancelled:'Cancelado' };
+        el.innerHTML = orders.slice(0,5).map(o => `
+          <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--gray-50);border-radius:var(--radius);margin-bottom:10px;border:1px solid var(--gray-100)">
+            <div style="font-size:28px">📦</div>
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:14px;color:var(--blue)">${o.order_number}</div>
+              <div style="font-size:12px;color:var(--gray-500)">${o.items.length} item(s) · ${formatCurrency(o.total)}</div>
+            </div>
+            <span class="badge ${statusBadge[o.order_status]||'badge-gray'}">${statusLabel[o.order_status]||o.order_status}</span>
+          </div>`).join('');
+        if (orders.length > 5) el.innerHTML += `<a href="/pedidos" class="btn btn-ghost btn-full" style="margin-top:4px">Ver todos os pedidos →</a>`;
+      } catch(e) {}
+    }
+
+    // ── Addresses ─────────────────────────────────────
+    async function loadAddresses() {
+      try {
+        const addrs = await Api.get('/auth/addresses');
+        const el = document.getElementById('addresses-list');
+        if (!addrs.length) {
+          el.innerHTML = `<div class="empty-mini"><div class="e-icon">📍</div><h4>Nenhum endereço salvo</h4><p>Adicione um endereço para agilizar seus pedidos</p></div>`;
+          return;
+        }
+        el.innerHTML = addrs.map(a => `
+          <div class="addr-card">
+            <div class="addr-icon">${a.label==='Trabalho'?'🏢':'🏠'}</div>
+            <div class="addr-info">
+              <div class="addr-label">${a.label} ${a.is_default?'<span class="addr-default-badge">Padrão</span>':''}</div>
+              <div class="addr-name">${a.recipient||''}</div>
+              <div class="addr-text">${a.address} — ${a.city}/${a.state} · CEP ${a.zip_code}</div>
+            </div>
+            <div class="addr-actions">
+              <button class="btn btn-ghost btn-sm" onclick="deleteAddress(${a.id})">🗑️</button>
+            </div>
+          </div>`).join('');
+      } catch(e) {}
+    }
+
+    async function fetchCEP(cep) {
+      cep = cep.replace(/\D/g,'');
+      if (cep.length !== 8) return;
+      try {
+        const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const d = await r.json();
+        if (!d.erro) {
+          document.getElementById('a-address').value = `${d.logradouro}, ${d.bairro}`;
+          document.getElementById('a-city').value = d.localidade;
+          document.getElementById('a-state').value = d.uf;
+        }
+      } catch(e) {}
+    }
+
+    async function saveAddress() {
+      const addr = document.getElementById('a-address').value.trim();
+      const city = document.getElementById('a-city').value.trim();
+      const state = document.getElementById('a-state').value.trim();
+      const zip = document.getElementById('a-cep').value.trim();
+      if (!addr || !city || !state || !zip) { Toast.show('Preencha os campos obrigatórios', 'warning'); return; }
+      try {
+        await Api.post('/auth/addresses', {
+          label: document.getElementById('a-label').value || 'Casa',
+          recipient: document.getElementById('a-recipient').value,
+          address: addr, city, state, zip_code: zip,
+          is_default: document.getElementById('a-default').checked,
+        });
+        Toast.show('Endereço salvo!', 'success');
+        closeModal('addr-modal');
+        loadAddresses();
+      } catch(e) { Toast.show(e.message, 'error'); }
+    }
+
+    async function deleteAddress(id) {
+      if (!confirm('Remover endereço?')) return;
+      try {
+        await Api.del(`/auth/addresses/${id}`);
+        Toast.show('Endereço removido', 'info');
+        loadAddresses();
+      } catch(e) { Toast.show(e.message, 'error'); }
+    }
+
+    // ── Cards ─────────────────────────────────────────
+    const BRANDS = {
+      visa:       { name:'Visa',       icon:'💙', pattern:/^4/, color:'linear-gradient(135deg,#1A1F71,#2563EB)' },
+      mastercard: { name:'Mastercard', icon:'🔴', pattern:/^5[1-5]|^2[2-7]/, color:'linear-gradient(135deg,#EB001B,#FF5F00)' },
+      elo:        { name:'Elo',        icon:'🟡', pattern:/^(4011|4312|4389|4514|4576|5041|5066|6277|6362|6363|6516|6550)/, color:'linear-gradient(135deg,#00A4E0,#0057A8)' },
+      amex:       { name:'Amex',       icon:'💚', pattern:/^3[47]/, color:'linear-gradient(135deg,#007B5E,#00966D)' },
+    };
+
+    function detectBrand(num) {
+      const n = num.replace(/\D/g,'');
+      for (const [key, b] of Object.entries(BRANDS)) {
+        if (b.pattern.test(n)) return { key, ...b };
+      }
+      return null;
+    }
+
+    // Algoritmo de Luhn
+    function luhn(num) {
+      const digits = num.replace(/\D/g,'').split('').reverse().map(Number);
+      const sum = digits.reduce((acc, d, i) => {
+        if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+        return acc + d;
+      }, 0);
+      return sum % 10 === 0;
+    }
+
+    function formatCardNumber(input) {
+      let v = input.value.replace(/\D/g,'').slice(0,16);
+      input.value = v.replace(/(\d{4})(?=\d)/g,'$1 ');
+    }
+
+    function formatExpiry(input) {
+      let v = input.value.replace(/\D/g,'');
+      if (v.length >= 2) v = v.slice(0,2) + '/' + v.slice(2,4);
+      input.value = v;
+    }
+
+    function updatePreview() {
+      const num  = document.getElementById('c-number').value || '•••• •••• •••• ••••';
+      const hold = document.getElementById('c-holder').value || 'SEU NOME';
+      const exp  = document.getElementById('c-expiry').value || 'MM/AA';
+      const brand = detectBrand(num);
+      const display = num.replace(/\d(?=\d{4})/g,'•');
+      document.getElementById('cp-number').textContent = display || '•••• •••• •••• ••••';
+      document.getElementById('cp-holder').textContent = hold;
+      document.getElementById('cp-expiry').textContent = exp;
+      const vis = document.getElementById('card-preview-visual');
+      const bEl = document.getElementById('cp-brand');
+      const bDis = document.getElementById('c-brand-display');
+      if (brand) {
+        vis.style.background = brand.color;
+        bEl.textContent = brand.icon;
+        bDis.textContent = brand.name + ' detectado ✅';
+      } else {
+        vis.style.background = 'linear-gradient(135deg,#1E3A8A,#2563EB)';
+        bEl.textContent = '💳';
+        bDis.textContent = '';
+      }
+    }
+
+    async function loadCards() {
+      try {
+        const cards = await Api.get('/auth/cards');
+        const el = document.getElementById('cards-list');
+        if (!cards.length) {
+          el.innerHTML = `<div class="empty-mini"><div class="e-icon">💳</div><h4>Nenhum cartão salvo</h4><p>Salve um cartão para checkout mais rápido</p></div>`;
+          return;
+        }
+        const brandIcons = { Visa:'💙', Mastercard:'🔴', Elo:'🟡', Amex:'💚' };
+        const brandColors = { Visa:'linear-gradient(135deg,#1A1F71,#2563EB)', Mastercard:'linear-gradient(135deg,#EB001B,#FF5F00)', Elo:'linear-gradient(135deg,#00A4E0,#0057A8)', Amex:'linear-gradient(135deg,#007B5E,#00966D)' };
+        el.innerHTML = cards.map(c => `
+          <div class="card-visual" style="background:${brandColors[c.brand]||'linear-gradient(135deg,#1E3A8A,#2563EB)'}">
+            <div class="card-brand">${brandIcons[c.brand]||'💳'}</div>
+            <div class="card-number">•••• •••• •••• ${c.last4}</div>
+            <div class="card-bottom">
+              <div><div style="font-size:10px;opacity:.7">TITULAR</div><div class="card-holder">${c.holder_name||''}</div></div>
+              <div><div style="font-size:10px;opacity:.7">VALIDADE</div><div>${c.expiry||''}</div></div>
+            </div>
+          </div>
+          <div class="card-actions">
+            ${c.is_default?'<span class="badge badge-green">✅ Padrão</span>':''}
+            <button class="btn btn-ghost btn-sm" onclick="deleteCard(${c.id})">🗑️ Remover</button>
+          </div>`).join('<hr style="border:none;border-top:1px solid var(--gray-100);margin:16px 0">');
+      } catch(e) {}
+    }
+
+    async function saveCard() {
+      const numRaw = document.getElementById('c-number').value.replace(/\D/g,'');
+      const holder = document.getElementById('c-holder').value.trim();
+      const expiry = document.getElementById('c-expiry').value.trim();
+      const cvv    = document.getElementById('c-cvv').value.trim();
+      const errEl  = document.getElementById('c-error');
+      errEl.style.display = 'none';
+
+      if (!numRaw || !holder || !expiry || !cvv) { errEl.textContent='Preencha todos os campos'; errEl.style.display='block'; return; }
+      if (!luhn(numRaw)) { errEl.textContent='❌ Número de cartão inválido (falha na verificação Luhn)'; errEl.style.display='block'; return; }
+      const brand = detectBrand(numRaw);
+      if (!brand) { errEl.textContent='Bandeira não reconhecida. Use Visa, Mastercard, Elo ou Amex'; errEl.style.display='block'; return; }
+
+      try {
+        await Api.post('/auth/cards', {
+          label: `${brand.name} •••• ${numRaw.slice(-4)}`,
+          brand: brand.name,
+          last4: numRaw.slice(-4),
+          holder_name: holder,
+          expiry,
+          is_default: document.getElementById('c-default').checked,
+        });
+        Toast.show(`Cartão ${brand.name} salvo! ✅`, 'success');
+        closeModal('card-modal');
+        loadCards();
+        ['c-number','c-holder','c-expiry','c-cvv'].forEach(id => document.getElementById(id).value = '');
+        updatePreview();
+      } catch(e) { errEl.textContent=e.message; errEl.style.display='block'; }
+    }
+
+    async function deleteCard(id) {
+      if (!confirm('Remover cartão?')) return;
+      try {
+        await Api.del(`/auth/cards/${id}`);
+        Toast.show('Cartão removido', 'info');
+        loadCards();
+      } catch(e) { Toast.show(e.message,'error'); }
+    }
+
+    // ── Masks ─────────────────────────────────────────
+    function maskPhone(input) {
+      let v = input.value.replace(/\D/g,'').slice(0,11);
+      if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+      else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+      input.value = v;
+    }
+    function maskCPF(input) {
+      let v = input.value.replace(/\D/g,'').slice(0,11);
+      if (v.length > 9) v = `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6,9)}-${v.slice(9)}`;
+      else if (v.length > 6) v = `${v.slice(0,3)}.${v.slice(3,6)}.${v.slice(6)}`;
+      else if (v.length > 3) v = `${v.slice(0,3)}.${v.slice(3)}`;
+      input.value = v;
+    }
+
+    loadUser();
+  </script>
+</body>
+</html>

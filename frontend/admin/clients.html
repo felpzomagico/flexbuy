@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Clientes — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">👥 Clientes</div>
+    <div class="topbar-right">
+      <input class="search-input" type="text" placeholder="🔍 Buscar cliente..." id="search-input" oninput="filterUsers()">
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👥 Base de Clientes</div>
+        <span id="user-count" style="font-size:12px;color:var(--gray-500)"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Cliente</th><th>Contato</th><th>Pedidos</th><th>Gasto Total</th><th>Último Acesso</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="users-body">
+            <tr><td colspan="8" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="user-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="user-modal-title">Detalhes do Cliente</div>
+      <button class="modal-close" onclick="Modal.close('user-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="user-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('user-modal')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById("sidebar-root").innerHTML = renderSidebar("clients");
+let allUsers=[];
+
+async function loadUsers(){
+  try {
+    allUsers = await Api.get("/admin/users");
+    document.getElementById("user-count").textContent = allUsers.length + " clientes";
+    renderTable(allUsers);
+  } catch(e){ Toast.show("Erro: "+e.message,"error"); }
+}
+
+function renderTable(users){
+  if(!users.length){
+    document.getElementById("users-body").innerHTML="<tr><td colspan=\"8\"><div class=\"empty-state\"><div class=\"empty-icon\">👥</div><h4>Nenhum cliente</h4></div></td></tr>";
+    return;
+  }
+  document.getElementById("users-body").innerHTML = users.map(u=>`
+    <tr>
+      <td style="font-size:12px;color:var(--gray-500)">#${u.id}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:32px;height:32px;border-radius:50%;background:var(--blue);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0">${u.name.charAt(0).toUpperCase()}</div>
+          <div><div style="font-weight:600">${u.name}</div><div style="font-size:11px;color:var(--gray-500)">${u.email}</div></div>
+        </div>
+      </td>
+      <td style="font-size:12px;color:var(--gray-600)">${u.phone||"—"}<br>${u.city||""}${u.state?", "+u.state:""}</td>
+      <td><span class="badge badge-blue">${u.order_count} pedidos</span></td>
+      <td style="font-weight:700;color:var(--orange)">${fmt(u.total_spent)}</td>
+      <td>
+        <div style="font-size:12px;font-weight:600">${u.last_seen}</div>
+        ${u.last_login?`<div style="font-size:10px;color:var(--gray-400)">${fmtDate(u.last_login)}</div>`:""}
+      </td>
+      <td><span class="badge ${u.is_active?"badge-green":"badge-red"}">${u.is_active?"Ativo":"Inativo"}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewUser(${u.id})">👁️ Ver</button></td>
+    </tr>`).join("");
+}
+
+function filterUsers(){
+  const q=document.getElementById("search-input").value.toLowerCase();
+  renderTable(q ? allUsers.filter(u=>u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q)||(u.phone||"").includes(q)) : allUsers);
+}
+
+async function viewUser(id){
+  try {
+    const u=await Api.get(`/admin/users/${id}`);
+    document.getElementById("user-modal-title").textContent=u.name;
+    document.getElementById("user-modal-body").innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+        <div><div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:4px">DADOS PESSOAIS</div>
+          <div><strong>Nome:</strong> ${u.name}</div>
+          <div><strong>Email:</strong> ${u.email}</div>
+          <div><strong>Telefone:</strong> ${u.phone||"—"}</div>
+          <div><strong>CPF:</strong> ${u.cpf||"—"}</div>
+          <div><strong>Cadastro:</strong> ${fmtDate(u.created_at)}</div>
+          <div><strong>Último acesso:</strong> ${u.last_login?fmtDate(u.last_login):"Nunca"}</div>
+        </div>
+        <div><div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:4px">ENDEREÇO</div>
+          <div>${u.address||"Não informado"}</div>
+          <div>${u.city||""}${u.state?", "+u.state:""}</div>
+          <div>${u.zip_code?"CEP: "+u.zip_code:""}</div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--gray-500);margin-bottom:8px">ÚLTIMOS PEDIDOS</div>
+      ${u.orders&&u.orders.length?u.orders.map(o=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray-100);font-size:13px">
+          <span style="color:var(--blue);font-weight:600">${o.order_number}</span>
+          <span style="font-weight:700;color:var(--orange)">${fmt(o.total)}</span>
+          <span class="badge ${STATUS_BADGE[o.order_status]||"badge-gray"}">${STATUS_LABEL[o.order_status]||o.order_status}</span>
+          <span style="font-size:11px;color:var(--gray-400)">${fmtDate(o.created_at)}</span>
+        </div>`).join(""):
+        "<div style=\"color:var(--gray-400);font-size:13px;padding:12px 0\">Nenhum pedido ainda</div>"}`;
+    Modal.open("user-modal");
+  } catch(e){ Toast.show("Erro: "+e.message,"error"); }
+}
+
+loadUsers();
+</script>
+</body>
+</html>

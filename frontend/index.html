@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlexBuy — Compre fácil, receba sem espera</title>
+  <meta name="description" content="Marketplace com os melhores produtos, frete rápido e preços imbatíveis.">
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    /* Banner Slider simplificado */
+    .hero-slider { display:flex; gap:12px; overflow:hidden; }
+    .hero-slide { flex-shrink:0; }
+
+    /* Countdown */
+    .countdown-bar {
+      background: var(--black);
+      color: var(--white);
+      padding: 16px 20px;
+    }
+    .countdown-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .countdown-title {
+      font-family: var(--font-head);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .countdown-timer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .timer-block {
+      background: var(--orange);
+      color: var(--white);
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .timer-block small { font-size: 9px; font-weight: 500; opacity: 0.9; }
+    .timer-sep { font-size: 20px; font-weight: 800; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-content">
+        <div class="hero-tag">🔥 Ofertas do Dia — Até 60% OFF</div>
+        <h1>
+          Os Melhores Produtos<br>
+          <span>Para Todo o Brasil</span>
+        </h1>
+        <p>Produtos selecionados com qualidade garantida, frete grátis acima de R$ 299 e suporte dedicado ao cliente.</p>
+        <div class="hero-btns">
+          <a href="#produtos" class="btn btn-primary btn-lg">Ver Ofertas 🛒</a>
+          <a href="/rastreamento" class="btn btn-outline">Rastrear Pedido</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Countdown Oferta -->
+  <div class="countdown-bar">
+    <div class="countdown-inner">
+      <div class="countdown-title">⚡ Oferta Relâmpago — Acaba em:</div>
+      <div class="countdown-timer">
+        <div class="timer-block"><span id="c-h">00</span><small>HRS</small></div>
+        <div class="timer-sep">:</div>
+        <div class="timer-block"><span id="c-m">00</span><small>MIN</small></div>
+        <div class="timer-sep">:</div>
+        <div class="timer-block"><span id="c-s">00</span><small>SEG</small></div>
+      </div>
+      <a href="#mais-vendidos" class="btn btn-primary btn-sm">Ver Agora →</a>
+    </div>
+  </div>
+
+  <!-- Nichos / Categorias -->
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Explorar por Categoria</h2>
+      <a href="#produtos" class="see-all">Ver todos →</a>
+    </div>
+    <div class="niches-grid" id="niches-grid">
+      <!-- Populated via JS -->
+      <div class="niche-card skeleton" style="height:96px"></div>
+      <div class="niche-card skeleton" style="height:96px"></div>
+      <div class="niche-card skeleton" style="height:96px"></div>
+      <div class="niche-card skeleton" style="height:96px"></div>
+    </div>
+  </div>
+
+  <!-- Promo Banner -->
+  <div style="max-width:1280px;margin:0 auto;padding:0 20px">
+    <div class="promo-banner">
+      <div class="promo-text">
+        <h2>Frete Grátis em Todo o Brasil</h2>
+        <p>Pedidos acima de R$ 299 · Rastreamento em tempo real · Compra 100% segura</p>
+      </div>
+      <a href="#produtos" class="btn btn-outline btn-lg">Aproveitar →</a>
+    </div>
+  </div>
+
+  <!-- Destaques -->
+  <div class="section" id="destaques">
+    <div class="section-header">
+      <h2 class="section-title">⭐ Produtos em Destaque</h2>
+      <a href="?featured=1" class="see-all">Ver todos →</a>
+    </div>
+    <div class="products-grid" id="featured-products">
+      <!-- skeleton -->
+      ${Array(5).fill('<div class="product-card skeleton" style="height:340px"></div>').join('')}
+    </div>
+  </div>
+
+  <!-- Mais Vendidos -->
+  <div class="section" id="mais-vendidos">
+    <div class="section-header">
+      <h2 class="section-title">🔥 Mais Vendidos</h2>
+      <a href="?bestseller=1" class="see-all">Ver todos →</a>
+    </div>
+    <div class="products-grid" id="bestseller-products"></div>
+  </div>
+
+  <!-- Todos os Produtos -->
+  <div class="section" id="produtos">
+    <div class="section-header">
+      <h2 class="section-title" id="all-title">📦 Todos os Produtos</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="sort-select" onchange="handleSort()" style="padding:6px 10px;border:2px solid var(--gray-300);border-radius:8px;font-size:13px">
+          <option value="newest">Mais recentes</option>
+          <option value="sold">Mais vendidos</option>
+          <option value="rating">Melhor avaliados</option>
+          <option value="price_asc">Menor preço</option>
+          <option value="price_desc">Maior preço</option>
+        </select>
+      </div>
+    </div>
+    <div class="products-grid" id="all-products"></div>
+    <div style="text-align:center;margin-top:32px">
+      <button id="load-more" class="btn btn-blue" onclick="loadMore()" style="display:none">
+        Carregar mais produtos
+      </button>
+    </div>
+  </div>
+
+  <!-- Link Fale Conosco -->
+  <div style="text-align:center;padding:32px 20px;background:var(--gray-50);border-top:1px solid var(--gray-100);">
+    <a href="/fale-conosco" style="display:inline-flex;align-items:center;gap:8px;color:var(--blue);font-size:14px;font-weight:600;text-decoration:none;font-family:var(--font-head);">
+      💬 Precisa de ajuda? Acesse nossa página de <strong>Fale Conosco</strong> →
+    </a>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    const params = new URLSearchParams(location.search);
+    let currentPage = 1;
+    let currentSort = 'newest';
+    let totalPages = 1;
+    const currentCategory = params.get('category') || '';
+    const currentSearch = params.get('search') || '';
+
+    // Countdown (12h relógio)
+    function startCountdown() {
+      const end = new Date();
+      end.setHours(23, 59, 59, 0);
+      setInterval(() => {
+        const now = new Date();
+        const diff = end - now;
+        if (diff <= 0) return;
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        document.getElementById('c-h').textContent = String(h).padStart(2,'0');
+        document.getElementById('c-m').textContent = String(m).padStart(2,'0');
+        document.getElementById('c-s').textContent = String(s).padStart(2,'0');
+      }, 1000);
+    }
+    startCountdown();
+
+    // Load categories/nichos
+    async function loadNiches() {
+      try {
+        const cats = await Api.get('/admin/categories');
+        const grid = document.getElementById('niches-grid');
+        grid.innerHTML = cats.map(c => `
+          <a class="niche-card" href="/?category=${c.slug}">
+            <div class="niche-icon">${c.icon}</div>
+            <div class="niche-name">${c.name}</div>
+          </a>
+        `).join('');
+      } catch(e) {}
+    }
+
+    // Load featured
+    async function loadFeatured() {
+      try {
+        const res = await Api.get('/products/?featured=1&per_page=5');
+        document.getElementById('featured-products').innerHTML =
+          res.products.map(renderProductCard).join('');
+      } catch(e) {
+        document.getElementById('featured-products').innerHTML = '';
+      }
+    }
+
+    // Load bestsellers
+    async function loadBestsellers() {
+      try {
+        const res = await Api.get('/products/?bestseller=1&per_page=5');
+        document.getElementById('bestseller-products').innerHTML =
+          res.products.map(renderProductCard).join('');
+      } catch(e) {}
+    }
+
+    // Load all products
+    async function loadProducts(reset = false) {
+      if (reset) {
+        currentPage = 1;
+        document.getElementById('all-products').innerHTML =
+          Array(8).fill('<div class="product-card skeleton" style="height:340px"></div>').join('');
+      }
+
+      let url = `/products/?page=${currentPage}&sort=${currentSort}&per_page=20`;
+      if (currentCategory) url += `&category=${currentCategory}`;
+      if (currentSearch) url += `&search=${encodeURIComponent(currentSearch)}`;
+
+      // Update title
+      const title = document.getElementById('all-title');
+      if (currentSearch) title.textContent = `🔍 Resultados para: "${currentSearch}"`;
+      else if (currentCategory) title.textContent = `📦 Categoria selecionada`;
+
+      try {
+        const res = await Api.get(url);
+        totalPages = res.pages;
+        const container = document.getElementById('all-products');
+        if (reset) container.innerHTML = '';
+
+        if (res.products.length === 0 && currentPage === 1) {
+          container.innerHTML = `
+            <div class="empty-state" style="grid-column:1/-1">
+              <div class="empty-icon">🔍</div>
+              <h3>Nenhum produto encontrado</h3>
+              <p>Tente outro termo de busca ou categoria</p>
+              <a href="/" class="btn btn-blue">Ver todos os produtos</a>
+            </div>`;
+        } else {
+          container.innerHTML += res.products.map(renderProductCard).join('');
+        }
+
+        const btn = document.getElementById('load-more');
+        btn.style.display = currentPage < totalPages ? 'inline-flex' : 'none';
+      } catch(e) {
+        document.getElementById('all-products').innerHTML =
+          '<p style="grid-column:1/-1;text-align:center;color:var(--gray-500)">Erro ao carregar produtos</p>';
+      }
+    }
+
+    function loadMore() {
+      currentPage++;
+      loadProducts(false);
+    }
+
+    function handleSort() {
+      currentSort = document.getElementById('sort-select').value;
+      loadProducts(true);
+    }
+
+    // Init
+    loadNiches();
+    loadFeatured();
+    loadBestsellers();
+    loadProducts(true);
+
+    // Scroll to products if category/search
+    if (currentCategory || currentSearch) {
+      setTimeout(() => document.getElementById('produtos').scrollIntoView({ behavior: 'smooth', block: 'start' }), 500);
+    }
+  </script>
+</body>
+</html>

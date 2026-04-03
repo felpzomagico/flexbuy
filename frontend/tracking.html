@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rastrear Pedido — FlexBuy</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .tracking-hero { background: var(--blue); color: var(--white); padding: 48px 20px; text-align: center; }
+    .tracking-hero h1 { font-family: var(--font-head); font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+    .tracking-hero p { opacity: 0.85; font-size: 15px; }
+
+    .tracking-search { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; margin-top: 28px; }
+    .tracking-search input { flex: 1; padding: 14px 18px; border-radius: 100px; border: none; font-size: 15px; outline: none; background: white; color: var(--black); }
+    .tracking-search button { padding: 14px 24px; background: var(--orange); color: white; border-radius: 100px; font-weight: 700; font-size: 14px; transition: background var(--transition); white-space: nowrap; }
+    .tracking-search button:hover { background: var(--orange-dark); }
+
+    .tracking-result { max-width: 700px; margin: 40px auto; padding: 0 20px; display: none; }
+
+    /* Status Progress */
+    .tracking-card { background: var(--white); border-radius: var(--radius-xl); border: 1px solid var(--gray-100); overflow: hidden; box-shadow: var(--shadow); }
+    .tracking-header { padding: 24px; border-bottom: 1px solid var(--gray-100); display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 12px; }
+    .tracking-order-num { font-size: 12px; color: var(--gray-500); font-weight: 600; }
+    .tracking-order-val { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--blue); }
+    .tracking-status-badge { padding: 6px 14px; border-radius: 100px; font-size: 12px; font-weight: 700; }
+    .status-pending { background: #FEF3C7; color: #92400E; }
+    .status-processing { background: #EFF6FF; color: var(--blue); }
+    .status-shipped { background: #EDE9FE; color: #5B21B6; }
+    .status-delivered { background: #ECFDF5; color: #065F46; }
+    .status-cancelled { background: #FEF2F2; color: #991B1B; }
+
+    /* Progress Steps */
+    .progress-wrap { padding: 32px 24px; }
+    .progress-steps { display: flex; justify-content: space-between; position: relative; }
+    .progress-steps::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: var(--gray-200);
+      z-index: 0;
+    }
+    .progress-fill {
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--orange));
+      z-index: 1;
+      transition: width 0.8s ease;
+    }
+    .prog-step { display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 2; flex: 1; }
+    .prog-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 16px; border: 3px solid var(--gray-200); transition: all 0.5s ease; }
+    .prog-step.done .prog-icon { background: var(--blue); border-color: var(--blue); color: white; }
+    .prog-step.current .prog-icon { background: var(--orange); border-color: var(--orange); color: white; box-shadow: 0 0 0 4px rgba(249,115,22,0.2); }
+    .prog-label { font-size: 11px; font-weight: 600; color: var(--gray-500); text-align: center; }
+    .prog-step.done .prog-label, .prog-step.current .prog-label { color: var(--black); }
+
+    /* Order info */
+    .tracking-info { padding: 24px; border-top: 1px solid var(--gray-100); display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 480px) { .tracking-info { grid-template-columns: 1fr; } }
+    .info-block label { font-size: 11px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; display: block; }
+    .info-block span { font-size: 14px; font-weight: 600; color: var(--black); }
+
+    .tracking-code-box { padding: 16px 24px; background: var(--blue-light); margin: 0 24px 24px; border-radius: var(--radius); }
+    .tracking-code-label { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; margin-bottom: 4px; }
+    .tracking-code-val { font-size: 20px; font-family: monospace; font-weight: 700; color: var(--black); letter-spacing: 2px; }
+    .copy-btn { font-size: 12px; color: var(--blue); font-weight: 600; margin-left: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <div class="tracking-hero">
+    <h1>📦 Rastrear Pedido</h1>
+    <p>Acompanhe o status da sua entrega em tempo real</p>
+    <div class="tracking-search">
+      <input type="text" id="order-input" placeholder="Digite o número do pedido (ex: FB241201123456)" 
+             value="" onkeydown="if(event.key==='Enter') trackOrder()">
+      <button onclick="trackOrder()">Rastrear →</button>
+    </div>
+  </div>
+
+  <div class="tracking-result" id="tracking-result">
+    <div class="tracking-card" id="tracking-card"></div>
+  </div>
+
+  <div id="footer-root"></div>
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    const statusConfig = {
+      pending:    { label: 'Aguardando Pagamento', badge: 'status-pending',    step: 1 },
+      processing: { label: 'Processando',           badge: 'status-processing', step: 2 },
+      shipped:    { label: 'Em Trânsito',            badge: 'status-shipped',    step: 3 },
+      delivered:  { label: 'Entregue',               badge: 'status-delivered',  step: 4 },
+      cancelled:  { label: 'Cancelado',              badge: 'status-cancelled',  step: 0 },
+    };
+
+    const steps = [
+      { icon: '📋', label: 'Pedido\nRealizado' },
+      { icon: '⚙️', label: 'Processando' },
+      { icon: '🚚', label: 'Em Trânsito' },
+      { icon: '✅', label: 'Entregue' },
+    ];
+
+    async function trackOrder() {
+      const num = document.getElementById('order-input').value.trim().toUpperCase();
+      if (!num) { Toast.show('Digite o número do pedido', 'warning'); return; }
+
+      try {
+        const order = await Api.get(`/orders/track/${num}`);
+        renderTracking(order);
+      } catch(e) {
+        Toast.show('Pedido não encontrado', 'error');
+      }
+    }
+
+    function renderTracking(order) {
+      const sc = statusConfig[order.order_status] || statusConfig.processing;
+      const result = document.getElementById('tracking-result');
+      result.style.display = 'block';
+
+      const fillWidths = ['0%', '33%', '66%', '100%'];
+      const fill = sc.step > 0 ? fillWidths[sc.step - 1] : '0%';
+
+      document.getElementById('tracking-card').innerHTML = `
+        <div class="tracking-header">
+          <div>
+            <div class="tracking-order-num">Número do Pedido</div>
+            <div class="tracking-order-val">${order.order_number}</div>
+            <div style="font-size:13px;color:var(--gray-500);margin-top:4px">
+              Cliente: <strong>${order.customer_name}</strong>
+            </div>
+          </div>
+          <span class="tracking-status-badge ${sc.badge}">${sc.label}</span>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-steps">
+            <div class="progress-fill" style="width:${fill}"></div>
+            ${steps.map((s, i) => {
+              const stepNum = i + 1;
+              const isDone = sc.step > stepNum;
+              const isCurrent = sc.step === stepNum;
+              return `
+                <div class="prog-step ${isDone?'done':''} ${isCurrent?'current':''}">
+                  <div class="prog-icon">${isDone ? '✓' : s.icon}</div>
+                  <div class="prog-label">${s.label}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        ${order.tracking_code ? `
+        <div class="tracking-code-box">
+          <div class="tracking-code-label">Código de Rastreamento</div>
+          <div>
+            <span class="tracking-code-val">${order.tracking_code}</span>
+            <span class="copy-btn" onclick="navigator.clipboard.writeText('${order.tracking_code}');Toast.show('Código copiado!','success')">📋 Copiar</span>
+          </div>
+          <div style="font-size:11px;color:var(--gray-500);margin-top:6px">
+            Rastreie em: <a href="https://www.correios.com.br/rastreamento" target="_blank" style="color:var(--blue)">Correios.com.br</a>
+          </div>
+        </div>` : ''}
+
+        <div class="tracking-info">
+          <div class="info-block">
+            <label>Data do Pedido</label>
+            <span>${new Date(order.created_at).toLocaleDateString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+          </div>
+          <div class="info-block">
+            <label>Entrega em</label>
+            <span>${order.city || '—'}, ${order.state || '—'}</span>
+          </div>
+          <div class="info-block">
+            <label>Total do Pedido</label>
+            <span style="color:var(--orange)">${formatCurrency(order.total)}</span>
+          </div>
+          <div class="info-block">
+            <label>Itens</label>
+            <span>${order.items?.length || 0} produto(s)</span>
+          </div>
+        </div>
+      `;
+
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Auto-track from URL
+    const params = new URLSearchParams(location.search);
+    const orderNum = params.get('pedido');
+    if (orderNum) {
+      document.getElementById('order-input').value = orderNum;
+      trackOrder();
+    }
+  </script>
+</body>
+</html>

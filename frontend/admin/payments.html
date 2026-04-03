@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Pagamentos — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <style>
+    .gateway-card { background:var(--white); border-radius:var(--radius-lg); border:1px solid var(--gray-100); margin-bottom:20px; overflow:hidden; }
+    .gateway-header { padding:18px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--gray-100); }
+    .gateway-logo { display:flex; align-items:center; gap:12px; }
+    .gateway-icon { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+    .gateway-name { font-family:var(--font-head); font-size:16px; font-weight:700; }
+    .gateway-status { font-size:12px; color:var(--gray-500); }
+    .gateway-body { padding:24px; }
+    .toggle-big { width:56px; height:30px; border-radius:100px; background:var(--gray-300); position:relative; cursor:pointer; transition:background .2s; flex-shrink:0; }
+    .toggle-big.on { background:var(--success); }
+    .toggle-big::after { content:""; position:absolute; width:22px; height:22px; border-radius:50%; background:white; top:4px; left:4px; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+    .toggle-big.on::after { left:30px; }
+    .webhook-box { background:var(--gray-50); border-radius:8px; padding:12px 14px; font-family:monospace; font-size:12px; color:var(--blue); border:1px solid var(--gray-200); word-break:break-all; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .copy-btn { font-size:11px; font-family:var(--font-body); color:var(--gray-500); cursor:pointer; flex-shrink:0; font-weight:600; }
+    .copy-btn:hover { color:var(--blue); }
+    .log-item { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--gray-50); font-size:12px; }
+    .log-gateway { width:90px; font-weight:600; }
+    .log-order { color:var(--blue); font-weight:700; }
+    .log-time { color:var(--gray-400); margin-left:auto; }
+  </style>
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">💳 Configuração de Pagamentos</div>
+    <div class="topbar-right">
+      <button class="topbar-btn outline" onclick="loadLogs()">🔄 Atualizar Logs</button>
+    </div>
+  </div>
+  <div class="page-content">
+
+    <!-- Info banner -->
+    <div style="background:var(--blue-light);border:1px solid #BFDBFE;border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px">
+      <span style="font-size:24px">ℹ️</span>
+      <div>
+        <div style="font-weight:700;font-size:13px;color:var(--blue)">Como funciona o sistema de pagamentos</div>
+        <div style="font-size:12px;color:var(--blue-dark)">Configure as credenciais do gateway e o URL de webhook. PIX e Boleto só são confirmados via webhook. Cartão é aprovado instantaneamente.</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 360px;gap:20px">
+      <div>
+        <!-- Mercado Pago -->
+        <div class="gateway-card" id="gw-mercadopago">
+          <div class="gateway-header">
+            <div class="gateway-logo">
+              <div class="gateway-icon" style="background:#fff3cd">🔵</div>
+              <div>
+                <div class="gateway-name">Mercado Pago</div>
+                <div class="gateway-status" id="mp-status">Carregando...</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:12px;color:var(--gray-500)" id="mp-env">Sandbox</span>
+              <div class="toggle-big" id="mp-toggle" onclick="toggleGateway('mercadopago')"></div>
+            </div>
+          </div>
+          <div class="gateway-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Public Key</label>
+                <input type="text" id="mp-public-key" placeholder="APP_USR-...">
+              </div>
+              <div class="form-group">
+                <label>Access Token</label>
+                <input type="password" id="mp-access-token" placeholder="APP_USR-... ou TEST-...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Webhook URL (gerado automaticamente — copie para o gateway)</label>
+              <div class="webhook-box">
+                <span id="mp-webhook">http://localhost:5000/api/orders/webhook/payment?gateway=mercadopago</span>
+                <span class="copy-btn" onclick="copyWebhook('mp-webhook')">📋 Copiar</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+              <label class="form-check"><input type="checkbox" id="mp-sandbox" checked> Modo Sandbox (testes)</label>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="saveGateway('mercadopago')">💾 Salvar Mercado Pago</button>
+          </div>
+        </div>
+
+        <!-- Stripe -->
+        <div class="gateway-card" id="gw-stripe">
+          <div class="gateway-header">
+            <div class="gateway-logo">
+              <div class="gateway-icon" style="background:#f0f4ff">💜</div>
+              <div>
+                <div class="gateway-name">Stripe</div>
+                <div class="gateway-status" id="stripe-status">Carregando...</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:12px;color:var(--gray-500)" id="stripe-env">Sandbox</span>
+              <div class="toggle-big" id="stripe-toggle" onclick="toggleGateway('stripe')"></div>
+            </div>
+          </div>
+          <div class="gateway-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Publishable Key</label>
+                <input type="text" id="stripe-public-key" placeholder="pk_test_...">
+              </div>
+              <div class="form-group">
+                <label>Secret Key</label>
+                <input type="password" id="stripe-access-token" placeholder="sk_test_...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Webhook URL</label>
+              <div class="webhook-box">
+                <span id="stripe-webhook">http://localhost:5000/api/orders/webhook/payment?gateway=stripe</span>
+                <span class="copy-btn" onclick="copyWebhook('stripe-webhook')">📋 Copiar</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+              <label class="form-check"><input type="checkbox" id="stripe-sandbox" checked> Modo Sandbox (testes)</label>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="saveGateway('stripe')">💾 Salvar Stripe</button>
+          </div>
+        </div>
+
+        <!-- PagSeguro -->
+        <div class="gateway-card" id="gw-pagseguro">
+          <div class="gateway-header">
+            <div class="gateway-logo">
+              <div class="gateway-icon" style="background:#e8f5e9">🟢</div>
+              <div>
+                <div class="gateway-name">PagSeguro</div>
+                <div class="gateway-status" id="ps-status">Carregando...</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:12px;color:var(--gray-500)" id="ps-env">Sandbox</span>
+              <div class="toggle-big" id="ps-toggle" onclick="toggleGateway('pagseguro')"></div>
+            </div>
+          </div>
+          <div class="gateway-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Email da conta</label>
+                <input type="text" id="ps-public-key" placeholder="seu@email.com">
+              </div>
+              <div class="form-group">
+                <label>Token de Integração</label>
+                <input type="password" id="ps-access-token" placeholder="Token PagSeguro">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Webhook URL</label>
+              <div class="webhook-box">
+                <span id="ps-webhook">http://localhost:5000/api/orders/webhook/payment?gateway=pagseguro</span>
+                <span class="copy-btn" onclick="copyWebhook('ps-webhook')">📋 Copiar</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+              <label class="form-check"><input type="checkbox" id="ps-sandbox" checked> Modo Sandbox (testes)</label>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="saveGateway('pagseguro')">💾 Salvar PagSeguro</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs e Webhook info -->
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-title">📡 Simular Webhook</div></div>
+          <div class="card-body">
+            <p style="font-size:12px;color:var(--gray-600);margin-bottom:12px">Teste a confirmação de pagamento enviando um webhook manualmente:</p>
+            <div class="form-group"><label>Número do Pedido</label><input type="text" id="wh-order" placeholder="FB241201123456"></div>
+            <div class="form-group"><label>Gateway</label>
+              <select id="wh-gateway"><option value="mercadopago">Mercado Pago</option><option value="stripe">Stripe</option><option value="pagseguro">PagSeguro</option></select>
+            </div>
+            <button class="btn btn-orange btn-full btn-sm" onclick="simWebhook()">⚡ Simular Pagamento Aprovado</button>
+            <div id="wh-result" style="margin-top:10px;font-size:12px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Logs de Webhook</div>
+            <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄</button>
+          </div>
+          <div class="card-body" id="logs-body">
+            <div style="text-align:center;color:var(--gray-400);font-size:13px">Carregando...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById("sidebar-root").innerHTML = renderSidebar("payments");
+
+const GW_MAP = {
+  mercadopago: { prefix:"mp",    statusEl:"mp-status",     toggleEl:"mp-toggle",     envEl:"mp-env" },
+  stripe:      { prefix:"stripe",statusEl:"stripe-status", toggleEl:"stripe-toggle", envEl:"stripe-env" },
+  pagseguro:   { prefix:"ps",    statusEl:"ps-status",     toggleEl:"ps-toggle",     envEl:"ps-env" },
+};
+
+async function loadPayments(){
+  try {
+    const settings = await Api.get("/admin/payments");
+    settings.forEach(s=>{
+      const gw = GW_MAP[s.gateway]; if(!gw) return;
+      const {prefix,statusEl,toggleEl,envEl} = gw;
+      document.getElementById(toggleEl).classList.toggle("on",!!s.is_active);
+      document.getElementById(statusEl).textContent = s.is_active ? "✅ Ativo" : "⭕ Inativo";
+      document.getElementById(statusEl).style.color = s.is_active ? "var(--success)" : "var(--gray-500)";
+      document.getElementById(envEl).textContent = s.sandbox ? "Sandbox" : "Produção";
+      if(s.public_key)          document.getElementById(prefix+"-public-key").value = s.public_key;
+      if(s.access_token_masked) document.getElementById(prefix+"-access-token").value = s.access_token_masked;
+      if(document.getElementById(prefix+"-sandbox")) document.getElementById(prefix+"-sandbox").checked = !!s.sandbox;
+    });
+    updateWebhookUrls();
+  } catch(e){ Toast.show("Erro ao carregar: "+e.message,"error"); }
+}
+
+function updateWebhookUrls(){
+  const base = window.location.protocol+"//"+window.location.host+"/api/orders/webhook/payment";
+  ["mp-webhook","stripe-webhook","ps-webhook"].forEach((id,i)=>{
+    const gw=["mercadopago","stripe","pagseguro"][i];
+    const el=document.getElementById(id);
+    if(el) el.textContent=`${base}?gateway=${gw}`;
+  });
+}
+
+async function toggleGateway(gw){
+  try {
+    const res = await Api.post(`/admin/payments/${gw}/toggle`,{});
+    const {toggleEl,statusEl,envEl} = GW_MAP[gw];
+    document.getElementById(toggleEl).classList.toggle("on",!!res.is_active);
+    document.getElementById(statusEl).textContent = res.is_active ? "✅ Ativo" : "⭕ Inativo";
+    document.getElementById(statusEl).style.color = res.is_active ? "var(--success)" : "var(--gray-500)";
+    Toast.show(res.message,"success");
+  } catch(e){ Toast.show(e.message,"error"); }
+}
+
+async function saveGateway(gw){
+  const {prefix} = GW_MAP[gw];
+  const payload = {
+    public_key:    document.getElementById(prefix+"-public-key").value.trim(),
+    access_token:  document.getElementById(prefix+"-access-token").value.trim(),
+    sandbox:       document.getElementById(prefix+"-sandbox")?.checked ?? true,
+    is_active:     document.getElementById(GW_MAP[gw].toggleEl).classList.contains("on"),
+  };
+  try {
+    const res = await Api.put(`/admin/payments/${gw}`,payload);
+    Toast.show(res.message,"success");
+  } catch(e){ Toast.show(e.message,"error"); }
+}
+
+function copyWebhook(id){
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>Toast.show("URL copiada!","success"));
+}
+
+async function simWebhook(){
+  const onum = document.getElementById("wh-order").value.trim();
+  const gw   = document.getElementById("wh-gateway").value;
+  if(!onum){ Toast.show("Informe o número do pedido","warning"); return; }
+  const el = document.getElementById("wh-result");
+  el.textContent = "Enviando..."; el.style.color="var(--gray-500)";
+  try {
+    const res = await fetch("/api/orders/webhook/payment",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ gateway:gw, order_number:onum, status:"paid", gateway_id:"SIM_"+Date.now() })
+    });
+    const data = await res.json();
+    if(data.processed){
+      el.textContent="✅ Pagamento aprovado! Pedido atualizado para 'Processando'.";
+      el.style.color="var(--success)";
+      Toast.show("Webhook processado com sucesso!","success");
+    } else {
+      el.textContent="⚠️ Webhook recebido mas pedido não encontrado ou já estava pago.";
+      el.style.color="var(--warning)";
+    }
+    loadLogs();
+  } catch(e){ el.textContent="Erro: "+e.message; el.style.color="var(--danger)"; }
+}
+
+async function loadLogs(){
+  try {
+    const logs = await Api.get("/admin/webhook-logs");
+    const el = document.getElementById("logs-body");
+    if(!logs.length){
+      el.innerHTML="<div style=\"text-align:center;color:var(--gray-400);font-size:13px;padding:20px\">Nenhum webhook recebido ainda</div>";
+      return;
+    }
+    el.innerHTML = logs.slice(0,20).map(l=>`
+      <div class="log-item">
+        <span class="badge ${l.processed?"badge-green":"badge-orange"}">${l.processed?"✓":"⏳"}</span>
+        <span class="log-gateway">${l.gateway}</span>
+        <span class="log-order">${l.order_number||"—"}</span>
+        <span class="badge ${l.status==="paid"||l.status==="approved"?"badge-green":"badge-gray"}">${l.status||"—"}</span>
+        <span class="log-time">${new Date(l.received_at).toLocaleTimeString("pt-BR")}</span>
+      </div>`).join("");
+  } catch(e){}
+}
+
+loadPayments();
+loadLogs();
+setInterval(loadLogs, 15000);
+</script>
+</body>
+</html>

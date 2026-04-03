@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produto — FlexBuy</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .product-detail{max-width:1280px;margin:0 auto;padding:8px 20px 40px;display:grid;grid-template-columns:1fr 1fr;gap:48px}
+    @media(max-width:768px){.product-detail{grid-template-columns:1fr;gap:24px}}
+    .gallery{position:sticky;top:80px}
+    .gallery-main{border-radius:var(--radius-lg);overflow:hidden;background:var(--white);border:1px solid var(--gray-100);aspect-ratio:1;position:relative}
+    .gallery-main img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease,opacity .2s}
+    .gallery-main:hover img{transform:scale(1.04)}
+    .gallery-badge{position:absolute;top:14px;left:14px;background:var(--danger);color:var(--white);font-size:12px;font-weight:800;padding:4px 12px;border-radius:100px;z-index:2}
+    .gallery-wishlist{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:var(--white);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all var(--transition);z-index:2}
+    .gallery-wishlist:hover,.gallery-wishlist.active{background:var(--danger)}
+    .gallery-thumbs{display:flex;gap:8px;margin-top:10px}
+    .gallery-thumb{width:68px;height:68px;border-radius:10px;overflow:hidden;border:2px solid transparent;cursor:pointer;transition:border-color var(--transition);flex-shrink:0}
+    .gallery-thumb.active,.gallery-thumb:hover{border-color:var(--blue);box-shadow:0 0 0 2px white,0 0 0 4px var(--blue)}
+    .gallery-thumb img{width:100%;height:100%;object-fit:cover}
+    .product-info{display:flex;flex-direction:column;gap:18px}
+    .pi-category{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:1px}
+    .pi-title{font-family:var(--font-head);font-size:24px;font-weight:700;line-height:1.35;color:var(--black)}
+    .pi-rating{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+    .pi-stars{color:var(--warning);font-size:16px;letter-spacing:1px}
+    .pi-score{font-weight:700}
+    .pi-count{color:var(--gray-500);font-size:13px}
+    .pi-sold-badge{background:var(--orange-light);color:var(--orange);font-size:12px;font-weight:700;padding:3px 10px;border-radius:100px;border:1px solid #FED7AA}
+    .pi-price-box{background:linear-gradient(135deg,var(--blue-light) 0%,#E0EAFE 100%);border-radius:var(--radius);padding:16px;border:1px solid #BFDBFE}
+    .pi-price-original{font-size:14px;color:var(--gray-500);text-decoration:line-through}
+    .pi-price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0}
+    .pi-price-current{font-family:var(--font-head);font-size:36px;font-weight:800;color:var(--orange);line-height:1}
+    .pi-price-disc{font-size:13px;font-weight:700;color:var(--success);background:#ECFDF5;padding:3px 10px;border-radius:100px;border:1px solid #A7F3D0}
+    .pi-pix{font-size:13px;color:var(--success);font-weight:600;margin-top:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .pi-pix-val{font-family:var(--font-head);font-size:16px;font-weight:700}
+    .pi-installment{font-size:13px;color:var(--gray-700);margin-top:2px}
+    .pi-shipping-box{background:var(--white);border-radius:var(--radius);padding:12px 16px;border:1px solid var(--gray-100)}
+    .pi-ship-row{display:flex;align-items:center;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--gray-50)}
+    .pi-ship-row:last-child{border:none;padding-bottom:0}
+    .pi-ship-icon{font-size:16px;width:22px;text-align:center}
+    .pi-ship-label{flex:1;color:var(--gray-700)}
+    .pi-ship-val{color:var(--success);font-weight:700;font-size:13px}
+    .pi-qty-wrap{display:flex;align-items:center;gap:12px}
+    .qty-ctrl{display:flex;align-items:center;gap:4px}
+    .qty-btn{width:36px;height:36px;border-radius:10px;background:var(--gray-100);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all var(--transition);color:var(--gray-700)}
+    .qty-btn:hover{background:var(--blue);color:var(--white)}
+    .qty-val{font-size:17px;font-weight:700;width:42px;text-align:center}
+    .qty-stock{font-size:11px;color:var(--gray-500)}
+    .pi-actions{display:flex;gap:10px}
+    .pi-sub-actions{display:flex;gap:8px}
+    .btn-wish{flex:1;padding:10px;border-radius:100px;border:2px solid var(--blue);color:var(--blue);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;transition:all var(--transition);cursor:pointer;background:none;font-family:inherit}
+    .btn-wish:hover,.btn-wish.active{background:var(--danger);border-color:var(--danger);color:var(--white)}
+    .btn-share{padding:10px 16px;border-radius:100px;border:2px solid var(--gray-300);color:var(--gray-600);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;transition:all var(--transition);cursor:pointer;background:none;font-family:inherit}
+    .btn-share:hover{border-color:var(--blue);color:var(--blue)}
+    .guarantee-box{display:flex;background:var(--gray-50);border-radius:var(--radius);border:1px solid var(--gray-100);overflow:hidden}
+    .g-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px;text-align:center;min-width:70px;border-right:1px solid var(--gray-100)}
+    .g-item:last-child{border-right:none}
+    .g-icon{font-size:20px}
+    .g-title{font-size:11px;font-weight:700;color:var(--black)}
+    .g-sub{font-size:10px;color:var(--gray-500)}
+    .pi-divider{height:1px;background:var(--gray-100)}
+    /* TABS */
+    .product-extra{max-width:1280px;margin:0 auto;padding:0 20px 40px}
+    .tab-bar{display:flex;border-bottom:2px solid var(--gray-100);margin-bottom:28px;overflow-x:auto;scrollbar-width:none}
+    .tab-bar::-webkit-scrollbar{display:none}
+    .tab-btn{padding:12px 22px;font-size:14px;font-weight:600;color:var(--gray-500);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;transition:all var(--transition);white-space:nowrap}
+    .tab-btn:hover{color:var(--black)}
+    .tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block}
+    /* Description */
+    .desc-content{font-size:14px;color:var(--gray-700);line-height:1.9}
+    .desc-content strong{color:var(--black)}
+    .desc-highlight{background:var(--blue-light);border-left:3px solid var(--blue);padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;font-size:13px;color:var(--blue-dark);font-weight:600;margin-top:14px}
+    /* Specs */
+    .specs-table{width:100%;border-collapse:collapse;font-size:14px}
+    .specs-table tr:nth-child(even) td{background:var(--gray-50)}
+    .specs-table td{padding:11px 16px;border:1px solid var(--gray-100);vertical-align:middle}
+    .specs-table td:first-child{font-weight:700;color:var(--gray-700);width:40%;background:var(--gray-50)!important}
+    /* Reviews */
+    .reviews-header{display:flex;gap:32px;align-items:start;flex-wrap:wrap;margin-bottom:28px}
+    .reviews-score{text-align:center;min-width:110px}
+    .reviews-big-score{font-family:var(--font-head);font-size:56px;font-weight:800;color:var(--orange);line-height:1}
+    .reviews-big-stars{color:var(--warning);font-size:20px;margin:4px 0}
+    .reviews-total{font-size:12px;color:var(--gray-500)}
+    .reviews-bars{flex:1;min-width:200px}
+    .review-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:13px}
+    .rbar-label{width:74px;color:var(--gray-600);flex-shrink:0}
+    .rbar-track{flex:1;background:var(--gray-100);height:9px;border-radius:100px;overflow:hidden}
+    .rbar-fill{height:100%;background:var(--warning);border-radius:100px;transition:width .8s ease}
+    .rbar-pct{width:32px;text-align:right;color:var(--gray-500);font-size:12px}
+    .reviews-list{display:flex;flex-direction:column;gap:14px}
+    .review-card{background:var(--gray-50);border-radius:var(--radius);padding:16px;border:1px solid var(--gray-100)}
+    .review-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+    .review-avatar{width:38px;height:38px;border-radius:50%;background:var(--blue);color:var(--white);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+    .review-name{font-weight:700;font-size:13px}
+    .review-stars{color:var(--warning);font-size:14px}
+    .review-date{font-size:11px;color:var(--gray-400)}
+    .review-verified{margin-left:auto;font-size:11px;color:var(--success);font-weight:600;display:flex;align-items:center;gap:3px}
+    .review-text{font-size:13px;color:var(--gray-700);line-height:1.6}
+    .review-form{background:var(--blue-light);border-radius:var(--radius);padding:20px;margin-top:24px;border:1px solid #BFDBFE}
+    .review-form h4{font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--blue);margin-bottom:14px}
+    .star-select{display:flex;gap:6px;margin-bottom:12px}
+    .star-select span{font-size:28px;cursor:pointer;transition:transform .1s;color:var(--gray-300)}
+    .star-select span.lit{color:var(--warning)}
+    .star-select span:hover{transform:scale(1.2)}
+    /* Shipping tab */
+    .shipping-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:600px){.shipping-info-grid{grid-template-columns:1fr}}
+    .ship-info-card{background:var(--white);border-radius:var(--radius);padding:16px;border:1px solid var(--gray-100);display:flex;gap:12px;align-items:start}
+    .ship-info-icon{font-size:28px;flex-shrink:0}
+    .ship-info-title{font-weight:700;font-size:14px;margin-bottom:4px}
+    .ship-info-text{font-size:13px;color:var(--gray-600);line-height:1.6}
+    /* Related */
+    .related{max-width:1280px;margin:0 auto;padding:0 20px 60px}
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+  <div class="breadcrumb">
+    <a href="/">Início</a><span>/</span>
+    <a href="#" id="bc-cat">Categoria</a><span>/</span>
+    <span id="bc-name">Produto</span>
+  </div>
+
+  <div class="product-detail" id="product-detail">
+    <div class="loading" style="grid-column:1/-1"><div class="spinner"></div></div>
+  </div>
+
+  <div class="product-extra" id="product-extra" style="display:none">
+    <div class="tab-bar">
+      <div class="tab-btn active"  onclick="switchTab('desc',this)">📋 Descrição</div>
+      <div class="tab-btn"         onclick="switchTab('specs',this)">📐 Especificações</div>
+      <div class="tab-btn"         onclick="switchTab('ship',this)">🚚 Envio e Entrega</div>
+      <div class="tab-btn" id="reviews-tab-btn" onclick="switchTab('reviews',this)">⭐ Avaliações (0)</div>
+    </div>
+
+    <div class="tab-panel active" id="tab-desc">
+      <div class="desc-content" id="desc-content">Carregando...</div>
+    </div>
+
+    <div class="tab-panel" id="tab-specs">
+      <table class="specs-table" id="specs-table">
+        <tr><td colspan="2" style="text-align:center;padding:30px;color:var(--gray-500)">Carregando...</td></tr>
+      </table>
+    </div>
+
+    <div class="tab-panel" id="tab-ship">
+      <div class="shipping-info-grid">
+        <div class="ship-info-card"><div class="ship-info-icon">📦</div><div><div class="ship-info-title">Processamento</div><div class="ship-info-text">Pedidos processados em até <strong>1 dia útil</strong> após confirmação do pagamento.</div></div></div>
+        <div class="ship-info-card"><div class="ship-info-icon">🚚</div><div><div class="ship-info-title">Prazo de Entrega</div><div class="ship-info-text" id="ship-days-info">2 a 10 dias úteis para todo o Brasil.</div></div></div>
+        <div class="ship-info-card"><div class="ship-info-icon">🔍</div><div><div class="ship-info-title">Rastreamento em Tempo Real</div><div class="ship-info-text">Código enviado por email assim que o pedido for despachado.</div></div></div>
+        <div class="ship-info-card"><div class="ship-info-icon">💰</div><div><div class="ship-info-title">Frete Grátis</div><div class="ship-info-text">Compras <strong>acima de R$ 299</strong>. Abaixo disso, calculado no checkout.</div></div></div>
+        <div class="ship-info-card"><div class="ship-info-icon">🔄</div><div><div class="ship-info-title">Trocas e Devoluções</div><div class="ship-info-text">Até <strong>30 dias</strong> após o recebimento, sem custo adicional.</div></div></div>
+        <div class="ship-info-card"><div class="ship-info-icon">💬</div><div><div class="ship-info-title">Suporte 24 horas</div><div class="ship-info-text">Fale conosco pelo chat ou WhatsApp a qualquer momento.</div></div></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-reviews">
+      <div class="reviews-header" id="reviews-header"><div class="loading"><div class="spinner"></div></div></div>
+      <div class="reviews-list" id="reviews-list"></div>
+      <div class="review-form">
+        <h4>✍️ Escrever uma Avaliação</h4>
+        <div id="review-login-msg" style="display:none;font-size:13px;color:var(--gray-600)">
+          <a href="/login" style="color:var(--blue);font-weight:600">Faça login</a> para deixar sua avaliação.
+        </div>
+        <div id="review-fields">
+          <div style="font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:6px">Sua nota:</div>
+          <div class="star-select" id="star-select">
+            <span onclick="setStars(1)">★</span><span onclick="setStars(2)">★</span>
+            <span onclick="setStars(3)">★</span><span onclick="setStars(4)">★</span>
+            <span onclick="setStars(5)">★</span>
+          </div>
+          <div class="form-group">
+            <label>Seu comentário</label>
+            <textarea id="review-comment" placeholder="Conte sua experiência com o produto..." style="min-height:90px;width:100%;padding:10px 12px;border:2px solid var(--gray-300);border-radius:var(--radius);font-size:13px;font-family:inherit;outline:none;resize:vertical;transition:border-color var(--transition)" onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--gray-300)'"></textarea>
+          </div>
+          <button class="btn btn-blue" onclick="submitReview()" id="submit-review-btn">📤 Enviar Avaliação</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="related">
+    <div class="section-header">
+      <h2 class="section-title">Você também pode gostar</h2>
+      <a href="/" class="see-all">Ver todos →</a>
+    </div>
+    <div class="products-grid" id="related-products"></div>
+  </div>
+
+  <div id="footer-root"></div>
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    const slug = location.pathname.split('/produto/')[1];
+    let qty = 1, product = null, selectedStars = 5, wishlisted = false;
+
+    function switchTab(id, el) {
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+      if (id === 'reviews') loadReviews();
+      if (id === 'specs') loadSpecs();
+    }
+
+    function setMainImage(src, el) {
+      const img = document.getElementById('main-img');
+      img.style.opacity = '0';
+      setTimeout(() => { img.src = src; img.style.opacity = '1'; }, 150);
+      document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    function changeQty(d) { qty = Math.max(1, Math.min(99, qty + d)); document.getElementById('qty-val').textContent = qty; }
+
+    function addToCart() { if (product) Cart.add(product, qty); }
+    function buyNow()    { if (product) { Cart.add(product, qty); window.location.href = '/checkout'; } }
+
+    async function toggleWishlist() {
+      if (!Auth.isLoggedIn()) { window.location.href = `/login?next=/produto/${slug}`; return; }
+      try {
+        const res = await Api.post(`/products/wishlist/${product.id}`, {});
+        wishlisted = res.action === 'added';
+        const btn = document.getElementById('wish-btn');
+        const gal = document.getElementById('gal-wish');
+        if (btn) { btn.innerHTML = wishlisted ? '❤️ Salvo na Wishlist' : '🤍 Salvar na Wishlist'; btn.classList.toggle('active', wishlisted); }
+        if (gal) { gal.textContent = wishlisted ? '❤️' : '🤍'; gal.classList.toggle('active', wishlisted); }
+        Toast.show(wishlisted ? '❤️ Salvo na wishlist!' : 'Removido da wishlist', wishlisted ? 'success' : 'info');
+      } catch(e) { Toast.show(e.message, 'error'); }
+    }
+
+    function shareProduct() {
+      if (navigator.share) { navigator.share({ title: product?.name, url: window.location.href }); }
+      else { navigator.clipboard.writeText(window.location.href); Toast.show('Link copiado! 🔗', 'success'); }
+    }
+
+    function setStars(n) {
+      selectedStars = n;
+      document.querySelectorAll('#star-select span').forEach((s, i) => s.classList.toggle('lit', i < n));
+    }
+    setStars(5);
+
+    async function submitReview() {
+      if (!Auth.isLoggedIn()) { window.location.href = '/login'; return; }
+      const comment = document.getElementById('review-comment').value.trim();
+      if (!comment) { Toast.show('Escreva um comentário!', 'warning'); return; }
+      const btn = document.getElementById('submit-review-btn');
+      btn.textContent = 'Enviando...'; btn.disabled = true;
+      try {
+        await Api.post(`/products/${product.id}/reviews`, { rating: selectedStars, comment });
+        Toast.show('Avaliação enviada! ⭐', 'success');
+        document.getElementById('review-comment').value = '';
+        loadReviews();
+      } catch(e) { Toast.show(e.message, 'error'); }
+      btn.textContent = '📤 Enviar Avaliação'; btn.disabled = false;
+    }
+
+    function fmtDate(dt) {
+      const d = Math.floor((Date.now() - new Date(dt)) / 86400000);
+      if (!d) return 'hoje'; if (d === 1) return '1 dia atrás';
+      if (d < 7) return `${d} dias atrás`; if (d < 30) return `${Math.floor(d/7)} semana(s) atrás`;
+      return new Date(dt).toLocaleDateString('pt-BR');
+    }
+
+    const DEMO_REVIEWS = [
+      { user_name:'Carlos M.', rating:5, comment:'Produto incrível! Chegou antes do prazo, embalagem perfeita. A qualidade é surpreendente pelo preço. Recomendo muito!', created_at:new Date(Date.now()-2*864e5).toISOString(), verified:1 },
+      { user_name:'Júlia S.',  rating:5, comment:'Comprei e adorei! Frete muito rápido, produto exatamente como descrito. Já estou pensando em comprar outro para presente.', created_at:new Date(Date.now()-7*864e5).toISOString(), verified:1 },
+      { user_name:'Roberto L.',rating:4, comment:'Ótimo produto, frete rápido. Pequena observação: manual em inglês, mas nada que um YouTube não resolva! No geral, muito satisfeito.', created_at:new Date(Date.now()-14*864e5).toISOString(), verified:1 },
+    ];
+
+    async function loadReviews() {
+      if (!product) return;
+      try {
+        const reviews = await Api.get(`/products/${product.id}/reviews`);
+        const all = reviews.length ? reviews : DEMO_REVIEWS;
+        const total = all.length;
+        const avg = (all.reduce((s,r)=>s+r.rating,0)/total).toFixed(1);
+        const dist = [0,0,0,0,0];
+        all.forEach(r => dist[r.rating-1]++);
+
+        document.getElementById('reviews-tab-btn').textContent = `⭐ Avaliações (${product.review_count || total})`;
+        document.getElementById('reviews-header').innerHTML = `
+          <div class="reviews-score">
+            <div class="reviews-big-score">${avg}</div>
+            <div class="reviews-big-stars">${renderStars(parseFloat(avg))}</div>
+            <div class="reviews-total">${product.review_count || total} avaliações</div>
+          </div>
+          <div class="reviews-bars">
+            ${[5,4,3,2,1].map(s=>{
+              const cnt=dist[s-1], pct=Math.round((cnt/total)*100)||[88,9,2,0,1][5-s];
+              return `<div class="review-bar-row"><span class="rbar-label">${s} estrela${s>1?'s':''}</span><div class="rbar-track"><div class="rbar-fill" style="width:${pct}%"></div></div><span class="rbar-pct">${pct}%</span></div>`;
+            }).join('')}
+          </div>`;
+
+        document.getElementById('reviews-list').innerHTML = all.map(r => `
+          <div class="review-card">
+            <div class="review-top">
+              <div class="review-avatar">${(r.user_name||'U').charAt(0).toUpperCase()}</div>
+              <div><div class="review-name">${r.user_name||'Cliente'}</div>
+              <div class="review-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div></div>
+              <span class="review-date">${fmtDate(r.created_at)}</span>
+              ${r.verified?'<span class="review-verified">✅ Compra verificada</span>':''}
+            </div>
+            <div class="review-text">${r.comment}</div>
+          </div>`).join('');
+
+        if (!Auth.isLoggedIn()) {
+          document.getElementById('review-fields').style.display = 'none';
+          document.getElementById('review-login-msg').style.display = 'block';
+        }
+      } catch(e) {}
+    }
+
+    async function loadSpecs() {
+      if (!product) return;
+      try {
+        const specs = await Api.get(`/products/${product.id}/specs`);
+        document.getElementById('specs-table').innerHTML = specs.length
+          ? specs.map(s=>`<tr><td>${s.spec_key}</td><td>${s.spec_value}</td></tr>`).join('')
+          : '<tr><td colspan="2" style="text-align:center;padding:30px;color:var(--gray-500)">Especificações não disponíveis para este produto.</td></tr>';
+      } catch(e) {}
+    }
+
+    async function loadProduct() {
+      try {
+        const p = await Api.get(`/products/${slug}`);
+        product = p;
+        document.title = `${p.name} — FlexBuy`;
+        document.getElementById('bc-cat').textContent = `${p.category_icon||''} ${p.category_name||'Produtos'}`;
+        document.getElementById('bc-cat').href = `/?category=${p.category_slug||''}`;
+        document.getElementById('bc-name').textContent = p.name;
+
+        const disc = p.original_price ? Math.round(((p.original_price-p.price)/p.original_price)*100) : 0;
+        const imgs = p.images?.length ? p.images : ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700'];
+        const pix = (p.price * 0.90).toFixed(2);
+        const inst = (p.price / 12).toFixed(2);
+
+        document.getElementById('product-detail').innerHTML = `
+          <div class="gallery">
+            <div class="gallery-main">
+              ${disc>0?`<div class="gallery-badge">-${disc}% OFF</div>`:''}
+              <div class="gallery-wishlist" id="gal-wish" onclick="toggleWishlist()" title="Wishlist">🤍</div>
+              <img id="main-img" src="${imgs[0]}" alt="${p.name}">
+            </div>
+            <div class="gallery-thumbs">
+              ${imgs.map((img,i)=>`<div class="gallery-thumb ${i===0?'active':''}" onclick="setMainImage('${img}',this)"><img src="${img}" alt="" loading="lazy"></div>`).join('')}
+            </div>
+          </div>
+          <div class="product-info">
+            <div>
+              <div class="pi-category">${p.category_icon||''} ${p.category_name||''}</div>
+              <h1 class="pi-title">${p.name}</h1>
+            </div>
+            <div class="pi-rating">
+              <span class="pi-stars">${renderStars(p.rating||4.5)}</span>
+              <span class="pi-score">${p.rating||4.5}</span>
+              <span class="pi-count">(${p.review_count||0} avaliações)</span>
+              <span class="pi-sold-badge">+${p.sold_count||0} vendidos</span>
+            </div>
+            <div class="pi-divider"></div>
+            <div class="pi-price-box">
+              ${p.original_price?`<div class="pi-price-original">De ${formatCurrency(p.original_price)}</div>`:''}
+              <div class="pi-price-row">
+                <div class="pi-price-current">${formatCurrency(p.price)}</div>
+                ${disc>0?`<span class="pi-price-disc">-${disc}% OFF</span>`:''}
+              </div>
+              <div class="pi-pix">💚 No PIX: <span class="pi-pix-val">${formatCurrency(parseFloat(pix))}</span><span style="font-size:11px;color:var(--gray-500);font-weight:400">(10% desconto)</span></div>
+              <div class="pi-installment">ou 12× de ${formatCurrency(parseFloat(inst))} sem juros no cartão</div>
+            </div>
+            <div class="pi-shipping-box">
+              <div class="pi-ship-row"><span class="pi-ship-icon">🚚</span><span class="pi-ship-label">Frete Grátis</span><span class="pi-ship-val">acima de R$ 299</span></div>
+              <div class="pi-ship-row"><span class="pi-ship-icon">📅</span><span class="pi-ship-label">Entrega estimada</span><span class="pi-ship-val">${p.shipping_days||'3–7 dias úteis'}</span></div>
+              <div class="pi-ship-row"><span class="pi-ship-icon">🔄</span><span class="pi-ship-label">Troca grátis em até</span><span class="pi-ship-val">30 dias</span></div>
+              <div class="pi-ship-row"><span class="pi-ship-icon">📦</span><span class="pi-ship-label">Rastreamento</span><span class="pi-ship-val">em tempo real</span></div>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:10px">Quantidade:</div>
+              <div class="pi-qty-wrap">
+                <div class="qty-ctrl">
+                  <button class="qty-btn" onclick="changeQty(-1)">−</button>
+                  <span class="qty-val" id="qty-val">1</span>
+                  <button class="qty-btn" onclick="changeQty(1)">+</button>
+                </div>
+                <span class="qty-stock">999 unidades disponíveis</span>
+              </div>
+            </div>
+            <div class="pi-actions">
+              <button class="btn btn-primary btn-lg" style="flex:1" onclick="addToCart()">🛒 Adicionar ao Carrinho</button>
+              <button class="btn btn-blue btn-lg" style="flex:1" onclick="buyNow()">⚡ Comprar Agora</button>
+            </div>
+            <div class="pi-sub-actions">
+              <button class="btn-wish" id="wish-btn" onclick="toggleWishlist()">🤍 Salvar na Wishlist</button>
+              <button class="btn-share" onclick="shareProduct()">🔗 Compartilhar</button>
+            </div>
+            <div class="guarantee-box">
+              <div class="g-item"><div class="g-icon">🔒</div><div class="g-title">Compra</div><div class="g-sub">Segura</div></div>
+              <div class="g-item"><div class="g-icon">✅</div><div class="g-title">Qualidade</div><div class="g-sub">Garantida</div></div>
+              <div class="g-item"><div class="g-icon">💬</div><div class="g-title">Suporte</div><div class="g-sub">24 horas</div></div>
+              <div class="g-item"><div class="g-icon">📦</div><div class="g-title">Embalagem</div><div class="g-sub">Discreta</div></div>
+            </div>
+          </div>`;
+
+        document.getElementById('desc-content').innerHTML = `
+          <p>${p.description||'Produto de qualidade selecionado especialmente para você.'}</p>
+          <div class="desc-highlight">✨ Frete Grátis acima de R$ 299 · Rastreamento em tempo real · Troca em 30 dias · Suporte 24h</div>`;
+        document.getElementById('ship-days-info').textContent = `Prazo estimado de ${p.shipping_days||'3 a 10 dias úteis'} para todo o Brasil.`;
+        document.getElementById('product-extra').style.display = 'block';
+        document.getElementById('reviews-tab-btn').textContent = `⭐ Avaliações (${p.review_count||0})`;
+        loadRelated(p.category_id);
+      } catch(e) {
+        document.getElementById('product-detail').innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">😕</div><h3>Produto não encontrado</h3>
+            <p>O produto não existe ou foi removido.</p>
+            <a href="/" class="btn btn-blue">Voltar ao início</a>
+          </div>`;
+      }
+    }
+
+    async function loadRelated(catId) {
+      try {
+        const res = await Api.get(`/products/?category=${catId}&per_page=6`);
+        document.getElementById('related-products').innerHTML =
+          res.products.filter(p=>p.slug!==slug).slice(0,4).map(renderProductCard).join('');
+      } catch(e) {}
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — FlexBuy</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .checkout-layout { max-width: 1100px; margin: 0 auto; padding: 24px 20px; display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+    @media (max-width: 768px) { .checkout-layout { grid-template-columns: 1fr; } }
+
+    .checkout-steps { display: flex; align-items: center; gap: 0; padding: 16px 20px; background: var(--white); border-bottom: 1px solid var(--gray-100); max-width: 1100px; margin: 0 auto; }
+    .step { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--gray-400); }
+    .step.active { color: var(--blue); }
+    .step.done { color: var(--success); }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .step.active .step-num { background: var(--blue); color: var(--white); }
+    .step.done .step-num { background: var(--success); color: var(--white); }
+    .step-sep { flex: 1; height: 2px; background: var(--gray-200); margin: 0 8px; }
+
+    .section-box { background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-100); margin-bottom: 16px; overflow: hidden; }
+    .section-box-header { padding: 14px 20px; border-bottom: 1px solid var(--gray-100); font-family: var(--font-head); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .section-box-body { padding: 20px; }
+
+    /* Payment methods */
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .pay-method { border: 2px solid var(--gray-200); border-radius: var(--radius); padding: 14px 10px; text-align: center; cursor: pointer; transition: all var(--transition); }
+    .pay-method:hover, .pay-method.active { border-color: var(--blue); background: var(--blue-light); }
+    .pay-method-icon { font-size: 24px; margin-bottom: 4px; }
+    .pay-method-name { font-size: 12px; font-weight: 700; }
+
+    .pix-box { background: var(--blue-light); border-radius: var(--radius); padding: 20px; text-align: center; }
+    .pix-qr { width: 140px; height: 140px; background: var(--white); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 12px auto; font-size: 48px; border: 2px solid var(--blue); }
+    .pix-code { font-size: 11px; font-family: monospace; background: var(--white); padding: 8px; border-radius: 8px; word-break: break-all; margin-top: 8px; color: var(--gray-700); }
+
+    /* Order Summary */
+    .order-summary { background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-100); padding: 20px; position: sticky; top: 80px; height: fit-content; }
+    .order-item { display: flex; gap: 10px; margin-bottom: 12px; font-size: 13px; }
+    .order-item-img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--gray-100); }
+    .order-item-info { flex: 1; }
+    .order-item-name { font-weight: 600; margin-bottom: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .order-item-qty { color: var(--gray-500); font-size: 11px; }
+    .order-item-price { font-weight: 700; color: var(--orange); flex-shrink: 0; }
+
+    /* Success screen */
+    .success-screen { text-align: center; padding: 40px 20px; display: none; }
+    .success-icon { font-size: 72px; margin-bottom: 16px; animation: bounce 0.6s ease; }
+    @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+    .success-screen h2 { font-family: var(--font-head); font-size: 28px; font-weight: 800; color: var(--success); margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <!-- Steps -->
+  <div class="checkout-steps">
+    <div class="step done" id="step-1"><div class="step-num">✓</div> Carrinho</div>
+    <div class="step-sep"></div>
+    <div class="step active" id="step-2"><div class="step-num">2</div> Dados</div>
+    <div class="step-sep"></div>
+    <div class="step" id="step-3"><div class="step-num">3</div> Pagamento</div>
+    <div class="step-sep"></div>
+    <div class="step" id="step-4"><div class="step-num">4</div> Confirmado</div>
+  </div>
+
+  <div id="success-screen" class="success-screen">
+    <div class="success-icon">🎉</div>
+    <h2>Pedido Confirmado!</h2>
+    <p style="color:var(--gray-500);margin-bottom:8px">Seu pedido foi recebido com sucesso.</p>
+    <p style="font-size:20px;font-weight:700;color:var(--blue);margin-bottom:4px">Número do pedido:</p>
+    <p id="success-order-num" style="font-size:28px;font-family:var(--font-head);font-weight:800;color:var(--orange)"></p>
+    <p style="color:var(--gray-500);margin:16px 0">Você receberá um email com os detalhes do pedido.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px">
+      <a id="track-btn" href="/rastreamento" class="btn btn-blue">📦 Rastrear Pedido</a>
+      <a href="/" class="btn btn-outline" style="color:var(--gray-700);border-color:var(--gray-300)">Continuar Comprando</a>
+    </div>
+  </div>
+
+  <div id="checkout-body" class="checkout-layout">
+    <!-- Left -->
+    <div>
+      <!-- Dados pessoais -->
+      <div class="section-box">
+        <div class="section-box-header">👤 Dados do Cliente</div>
+        <div class="section-box-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nome completo *</label>
+              <input type="text" id="f-name" placeholder="Pedro Felipe" required>
+            </div>
+            <div class="form-group">
+              <label>Email *</label>
+              <input type="email" id="f-email" placeholder="seu@email.com" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Telefone / WhatsApp</label>
+              <input type="tel" id="f-phone" placeholder="(11) 99999-9999">
+            </div>
+            <div class="form-group">
+              <label>CPF</label>
+              <input type="text" id="f-cpf" placeholder="000.000.000-00">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Endereço -->
+      <div class="section-box">
+        <div class="section-box-header">📍 Endereço de Entrega</div>
+        <div class="section-box-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>CEP *</label>
+              <input type="text" id="f-cep" placeholder="00000-000" oninput="fetchCEP(this.value)">
+            </div>
+            <div class="form-group">
+              <label>Estado *</label>
+              <input type="text" id="f-state" placeholder="SP">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Endereço completo *</label>
+            <input type="text" id="f-address" placeholder="Rua, número, complemento">
+          </div>
+          <div class="form-group">
+            <label>Cidade *</label>
+            <input type="text" id="f-city" placeholder="São Paulo">
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagamento -->
+      <div class="section-box">
+        <div class="section-box-header">💳 Forma de Pagamento</div>
+        <div class="section-box-body">
+          <div class="pay-methods">
+            <div class="pay-method active" onclick="selectPayment('pix', this)">
+              <div class="pay-method-icon">📱</div>
+              <div class="pay-method-name">PIX</div>
+            </div>
+            <div class="pay-method" onclick="selectPayment('card', this)">
+              <div class="pay-method-icon">💳</div>
+              <div class="pay-method-name">Cartão</div>
+            </div>
+            <div class="pay-method" onclick="selectPayment('boleto', this)">
+              <div class="pay-method-icon">📄</div>
+              <div class="pay-method-name">Boleto</div>
+            </div>
+          </div>
+
+          <!-- PIX -->
+          <div id="pix-panel">
+            <div class="pix-box">
+              <div style="font-weight:700;font-size:14px;color:var(--blue)">💚 PIX — Aprovação instantânea</div>
+              <div class="pix-qr">📱</div>
+              <div style="font-size:12px;color:var(--gray-600);margin-top:4px">QR Code gerado após confirmação</div>
+              <div class="pix-code">Chave PIX gerada no momento do pagamento · 10% de desconto automático</div>
+              <div style="font-size:11px;color:var(--success);margin-top:8px;font-weight:600">✅ Aprovação em até 5 minutos</div>
+            </div>
+          </div>
+
+          <!-- CARTÃO com validação real -->
+          <div id="card-panel" style="display:none">
+            <!-- Preview visual -->
+            <div id="card-visual-preview" style="background:linear-gradient(135deg,#1E3A8A,#2563EB);border-radius:14px;padding:20px;color:white;margin-bottom:18px;position:relative;overflow:hidden">
+              <div style="position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.07)"></div>
+              <div id="cv-brand" style="font-size:24px;margin-bottom:10px">💳</div>
+              <div id="cv-number" style="font-size:16px;font-family:monospace;letter-spacing:3px;margin-bottom:12px">•••• •••• •••• ••••</div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.85">
+                <div><div style="font-size:10px;opacity:.7">TITULAR</div><div id="cv-holder" style="font-weight:600">SEU NOME</div></div>
+                <div><div style="font-size:10px;opacity:.7">VALIDADE</div><div id="cv-expiry">MM/AA</div></div>
+              </div>
+            </div>
+
+            <div id="cv-brand-name" style="font-size:13px;font-weight:700;color:var(--blue);min-height:18px;margin-bottom:12px"></div>
+
+            <div class="form-group">
+              <label>Número do cartão *</label>
+              <input type="text" id="card-number" placeholder="0000 0000 0000 0000" maxlength="19"
+                oninput="onCardNumberInput(this)">
+            </div>
+            <div class="form-group">
+              <label>Nome no cartão *</label>
+              <input type="text" id="card-holder" placeholder="NOME COMO ESTÁ NO CARTÃO"
+                style="text-transform:uppercase"
+                oninput="this.value=this.value.toUpperCase(); document.getElementById('cv-holder').textContent=this.value||'SEU NOME'">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Validade *</label>
+                <input type="text" id="card-expiry" placeholder="MM/AA" maxlength="5"
+                  oninput="onExpiryInput(this)">
+              </div>
+              <div class="form-group">
+                <label>CVV *</label>
+                <input type="text" id="card-cvv" placeholder="•••" maxlength="4"
+                  oninput="this.value=this.value.replace(/\D/g,'')">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Parcelas</label>
+              <select id="card-parcelas">
+                <option value="1">1x sem juros</option>
+                <option value="2">2x sem juros</option>
+                <option value="3">3x sem juros</option>
+                <option value="6">6x sem juros</option>
+                <option value="12">12x sem juros</option>
+              </select>
+            </div>
+            <div id="card-error" style="display:none;padding:10px 14px;background:#FEF2F2;border-radius:8px;font-size:13px;color:var(--danger);font-weight:600;margin-top:8px"></div>
+          </div>
+
+          <!-- BOLETO -->
+          <div id="boleto-panel" style="display:none">
+            <div style="background:var(--gray-50);border-radius:var(--radius);padding:16px;font-size:13px;color:var(--gray-600)">
+              📄 O boleto bancário será gerado após a confirmação do pedido.<br>
+              <strong>Prazo de vencimento:</strong> 3 dias úteis.<br>
+              <strong>Aprovação:</strong> 1-2 dias úteis após o pagamento.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full btn-lg" onclick="submitOrder()" id="submit-btn">
+        ✅ Confirmar Pedido
+      </button>
+    </div>
+
+    <!-- Right: Summary -->
+    <div>
+      <div class="order-summary">
+        <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Resumo do Pedido</div>
+        <div id="order-items"></div>
+        <hr style="border:none;border-top:1px solid var(--gray-100);margin:12px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gray-600);margin-bottom:6px">
+          <span>Subtotal</span><span id="o-subtotal">R$ 0,00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--success);font-weight:600;margin-bottom:6px">
+          <span>Frete</span><span id="o-shipping">Calculando...</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:var(--orange);border-top:2px solid var(--gray-100);padding-top:10px;margin-top:4px">
+          <span>Total</span><span id="o-total">R$ 0,00</span>
+        </div>
+        <div style="margin-top:16px;padding:10px;background:var(--gray-50);border-radius:8px;font-size:11px;color:var(--gray-500);text-align:center">
+          🔒 Compra 100% segura · Dados criptografados
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    let paymentMethod = 'pix';
+
+    // ── Card brand detection ──────────────────────────
+    const BRANDS = {
+      visa:       { name:'Visa',       icon:'💙', pattern:/^4/, color:'linear-gradient(135deg,#1A1F71,#2563EB)' },
+      mastercard: { name:'Mastercard', icon:'🔴', pattern:/^5[1-5]|^2[2-7]/, color:'linear-gradient(135deg,#EB001B,#FF5F00)' },
+      elo:        { name:'Elo',        icon:'🟡', pattern:/^(4011|4312|4389|4514|4576|5041|5066|6277|6362|6363|6516|6550)/, color:'linear-gradient(135deg,#00A4E0,#0057A8)' },
+      amex:       { name:'Amex',       icon:'💚', pattern:/^3[47]/, color:'linear-gradient(135deg,#007B5E,#00966D)' },
+    };
+
+    function detectBrand(num) {
+      const n = num.replace(/\D/g,'');
+      for (const [key, b] of Object.entries(BRANDS)) {
+        if (b.pattern.test(n)) return { key, ...b };
+      }
+      return null;
+    }
+
+    // Algoritmo de Luhn
+    function luhn(num) {
+      const digits = num.replace(/\D/g,'').split('').reverse().map(Number);
+      const sum = digits.reduce((acc, d, i) => {
+        if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+        return acc + d;
+      }, 0);
+      return sum % 10 === 0;
+    }
+
+    function onCardNumberInput(input) {
+      let v = input.value.replace(/\D/g,'').slice(0,16);
+      input.value = v.replace(/(\d{4})(?=\d)/g,'$1 ');
+      const brand = detectBrand(v);
+      const preview = document.getElementById('card-visual-preview');
+      const num = input.value || '•••• •••• •••• ••••';
+      const masked = num.replace(/\d(?=\d{4})/g,'•');
+      document.getElementById('cv-number').textContent = masked;
+      if (brand) {
+        preview.style.background = brand.color;
+        document.getElementById('cv-brand').textContent = brand.icon;
+        document.getElementById('cv-brand-name').innerHTML = `<span style="background:var(--blue-light);padding:3px 10px;border-radius:100px">${brand.name} detectado ✅</span>`;
+      } else {
+        preview.style.background = 'linear-gradient(135deg,#1E3A8A,#2563EB)';
+        document.getElementById('cv-brand').textContent = '💳';
+        document.getElementById('cv-brand-name').textContent = '';
+      }
+    }
+
+    function onExpiryInput(input) {
+      let v = input.value.replace(/\D/g,'');
+      if (v.length >= 2) v = v.slice(0,2) + '/' + v.slice(2,4);
+      input.value = v;
+      document.getElementById('cv-expiry').textContent = v || 'MM/AA';
+    }
+
+    function validateCard() {
+      const num  = document.getElementById('card-number').value.replace(/\D/g,'');
+      const hold = document.getElementById('card-holder').value.trim();
+      const exp  = document.getElementById('card-expiry').value.trim();
+      const cvv  = document.getElementById('card-cvv').value.trim();
+      const errEl = document.getElementById('card-error');
+      errEl.style.display = 'none';
+
+      if (!num || !hold || !exp || !cvv) {
+        errEl.textContent = '❌ Preencha todos os dados do cartão';
+        errEl.style.display = 'block'; return false;
+      }
+      if (!luhn(num)) {
+        errEl.textContent = '❌ Número de cartão inválido. Verifique os dados.';
+        errEl.style.display = 'block'; return false;
+      }
+      if (!detectBrand(num)) {
+        errEl.textContent = '❌ Bandeira não reconhecida. Use Visa, Mastercard, Elo ou Amex.';
+        errEl.style.display = 'block'; return false;
+      }
+      // Validar validade
+      const [mm, yy] = exp.split('/');
+      const expDate = new Date(2000 + parseInt(yy), parseInt(mm) - 1);
+      if (expDate < new Date()) {
+        errEl.textContent = '❌ Cartão vencido. Verifique a data de validade.';
+        errEl.style.display = 'block'; return false;
+      }
+      if (cvv.length < 3) {
+        errEl.textContent = '❌ CVV inválido.';
+        errEl.style.display = 'block'; return false;
+      }
+      return true;
+    }
+
+    function selectPayment(method, el) {
+      paymentMethod = method;
+      document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('pix-panel').style.display = method === 'pix' ? 'block' : 'none';
+      document.getElementById('card-panel').style.display = method === 'card' ? 'block' : 'none';
+      document.getElementById('boleto-panel').style.display = method === 'boleto' ? 'block' : 'none';
+    }
+
+    async function fetchCEP(cep) {
+      cep = cep.replace(/\D/g,'');
+      if (cep.length !== 8) return;
+      try {
+        const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const d = await r.json();
+        if (!d.erro) {
+          document.getElementById('f-address').value = `${d.logradouro}, ${d.bairro}`;
+          document.getElementById('f-city').value = d.localidade;
+          document.getElementById('f-state').value = d.uf;
+        }
+      } catch(e) {}
+    }
+
+    function renderSummary() {
+      const items = Cart.get();
+      const subtotal = Cart.total();
+      const shipping = subtotal >= 299 ? 0 : (subtotal > 0 ? 19.90 : 0);
+
+      document.getElementById('order-items').innerHTML = items.map(item => `
+        <div class="order-item">
+          <img class="order-item-img" src="${item.image||'https://via.placeholder.com/48'}" alt="${item.name}">
+          <div class="order-item-info">
+            <div class="order-item-name">${item.name}</div>
+            <div class="order-item-qty">Qtd: ${item.quantity}</div>
+          </div>
+          <div class="order-item-price">${formatCurrency(item.price * item.quantity)}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('o-subtotal').textContent = formatCurrency(subtotal);
+      document.getElementById('o-shipping').textContent = shipping === 0 ? 'GRÁTIS' : formatCurrency(shipping);
+      document.getElementById('o-total').textContent = formatCurrency(subtotal + shipping);
+    }
+
+    // Pre-fill if logged in
+    const user = Auth.getUser();
+    if (user) {
+      document.getElementById('f-name').value = user.name || '';
+      document.getElementById('f-email').value = user.email || '';
+    }
+
+    async function submitOrder() {
+      const name  = document.getElementById('f-name').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const addr  = document.getElementById('f-address').value.trim();
+      const city  = document.getElementById('f-city').value.trim();
+      const state = document.getElementById('f-state').value.trim();
+      const zip   = document.getElementById('f-cep').value.trim();
+
+      if (!name || !email || !addr || !city || !state || !zip) {
+        Toast.show('Preencha todos os campos obrigatórios!', 'error'); return;
+      }
+
+      // Validar cartão se for pagamento com cartão
+      if (paymentMethod === 'card' && !validateCard()) return;
+
+      const items = Cart.get();
+      if (!items.length) { Toast.show('Carrinho vazio!', 'error'); return; }
+
+      const btn = document.getElementById('submit-btn');
+      btn.textContent = 'Processando...'; btn.disabled = true;
+
+      // Simular delay de processamento do cartão
+      if (paymentMethod === 'card') {
+        btn.textContent = '🔒 Validando cartão...';
+        await new Promise(r => setTimeout(r, 1500));
+        btn.textContent = '💳 Processando pagamento...';
+        await new Promise(r => setTimeout(r, 1000));
+      }
+
+      try {
+        const res = await Api.post('/orders/create', {
+          customer_name: name, customer_email: email,
+          customer_phone: document.getElementById('f-phone').value,
+          customer_cpf: document.getElementById('f-cpf').value,
+          address: addr, city, state, zip_code: zip,
+          items: items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, image: i.image })),
+          payment_method: paymentMethod
+        });
+
+        Cart.clear();
+
+        // Tela de sucesso
+        document.getElementById('checkout-body').style.display = 'none';
+        const ss = document.getElementById('success-screen');
+        ss.style.display = 'block';
+        document.getElementById('success-order-num').textContent = res.order_number;
+        document.getElementById('track-btn').href = `/rastreamento?pedido=${res.order_number}`;
+
+        // Atualizar steps
+        ['step-2','step-3'].forEach(id => {
+          const s = document.getElementById(id);
+          s.className = 'step done';
+          s.querySelector('.step-num').textContent = '✓';
+        });
+        const s4 = document.getElementById('step-4');
+        s4.className = 'step active';
+
+      } catch(e) {
+        Toast.show(e.message || 'Erro ao processar pedido', 'error');
+        btn.textContent = '✅ Confirmar Pedido'; btn.disabled = false;
+      }
+    }
+
+    renderSummary();
+
+    if (Cart.count() === 0) {
+      window.location.href = '/carrinho';
+    }
+  </script>
+</body>
+</html>

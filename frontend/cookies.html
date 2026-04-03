@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preferências de Cookies — FlexBuy</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <style>
+    .legal-hero { background:linear-gradient(135deg,#1D4ED8,#2563EB); color:white; padding:56px 20px; text-align:center; }
+    .legal-hero h1 { font-family:var(--font-head); font-size:36px; font-weight:900; margin-bottom:10px; }
+    .legal-hero p  { font-size:14px; opacity:0.8; }
+    .legal-wrap  { max-width:820px; margin:0 auto; padding:48px 20px 80px; }
+    .legal-wrap h2 { font-family:var(--font-head); font-size:20px; font-weight:800; color:var(--black); margin:36px 0 12px; padding-bottom:8px; border-bottom:2px solid var(--blue-light); }
+    .legal-wrap p, .legal-wrap li { font-size:14px; color:var(--gray-700); line-height:1.85; margin-bottom:10px; }
+    .legal-wrap ul { padding-left:20px; margin-bottom:12px; }
+    .legal-wrap strong { color:var(--black); }
+    .updated-badge { display:inline-block; background:var(--gray-100); border-radius:6px; padding:4px 12px; font-size:12px; color:var(--gray-500); margin-bottom:24px; }
+
+    /* Cookie toggle cards */
+    .cookie-card {
+      background: white;
+      border: 2px solid var(--gray-200);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: border-color 0.2s;
+    }
+    .cookie-card.required { border-color: #BBF7D0; background:#F0FDF4; }
+    .cookie-card-icon { font-size:26px; flex-shrink:0; margin-top:2px; }
+    .cookie-card-body { flex:1; }
+    .cookie-card-body h3 { font-family:var(--font-head); font-size:15px; font-weight:700; color:var(--black); margin-bottom:4px; }
+    .cookie-card-body p  { font-size:13px; color:var(--gray-500); line-height:1.65; margin:0; }
+    .cookie-tag { display:inline-block; font-size:10px; font-weight:700; padding:2px 8px; border-radius:4px; margin-bottom:4px; }
+    .tag-required { background:#DCFCE7; color:#16A34A; }
+    .tag-optional { background:var(--blue-light); color:var(--blue); }
+
+    /* Toggle switch */
+    .toggle-switch { flex-shrink:0; display:flex;align-items:center; }
+    .toggle { position:relative; width:46px; height:26px; }
+    .toggle input { opacity:0; width:0; height:0; position:absolute; }
+    .slider {
+      position:absolute; inset:0; cursor:pointer;
+      background:var(--gray-300); border-radius:26px;
+      transition:background 0.2s;
+    }
+    .slider::before {
+      content:''; position:absolute; width:20px; height:20px;
+      left:3px; bottom:3px; background:white; border-radius:50%;
+      transition:transform 0.2s; box-shadow:0 1px 4px rgba(0,0,0,0.2);
+    }
+    input:checked + .slider { background:var(--blue); }
+    input:checked + .slider::before { transform:translateX(20px); }
+    input:disabled + .slider { cursor:not-allowed; background:var(--success); }
+    input:disabled + .slider::before { transform:translateX(20px); }
+
+    .save-btn {
+      background:var(--blue); color:white; border:none;
+      padding:14px 32px; border-radius:10px;
+      font-family:var(--font-head); font-size:15px; font-weight:700;
+      cursor:pointer; margin-top:24px; transition:background 0.2s;
+    }
+    .save-btn:hover { background:var(--blue-dark); }
+    .save-msg { display:none; margin-top:12px; color:var(--success); font-weight:600; font-size:14px; }
+  </style>
+</head>
+<body>
+  <div id="header-root"></div>
+
+  <div class="legal-hero">
+    <h1>🍪 Preferências de Cookies</h1>
+    <p>Controle como a FlexBuy utiliza cookies na sua experiência de navegação</p>
+  </div>
+
+  <div style="background:white;">
+  <div class="legal-wrap">
+
+    <div class="updated-badge">Última atualização: Janeiro de 2025</div>
+
+    <h2>O que são Cookies?</h2>
+    <p>Cookies são pequenos arquivos de texto armazenados no seu navegador quando você visita um site. Eles permitem que o site reconheça seu dispositivo, lembre suas preferências e melhore sua experiência de navegação.</p>
+    <p>A FlexBuy usa cookies de forma responsável e transparente. Você pode ajustar suas preferências abaixo a qualquer momento.</p>
+
+    <h2>Gerenciar Minhas Preferências</h2>
+
+    <!-- Necessários -->
+    <div class="cookie-card required">
+      <div class="cookie-card-icon">🔒</div>
+      <div class="cookie-card-body">
+        <div class="cookie-tag tag-required">Obrigatório</div>
+        <h3>Cookies Essenciais</h3>
+        <p>Necessários para o funcionamento básico da plataforma: manter sua sessão ativa, guardar o carrinho de compras e garantir a segurança das transações. Não podem ser desativados.</p>
+        <p style="margin-top:6px;font-size:12px;color:var(--success);font-weight:600;">✓ Sempre ativo</p>
+      </div>
+      <div class="toggle-switch">
+        <label class="toggle">
+          <input type="checkbox" checked disabled>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Funcionais -->
+    <div class="cookie-card" id="card-functional">
+      <div class="cookie-card-icon">⚙️</div>
+      <div class="cookie-card-body">
+        <div class="cookie-tag tag-optional">Opcional</div>
+        <h3>Cookies Funcionais</h3>
+        <p>Lembram suas preferências de uso, como idioma, moeda, endereço salvo e dados de login para facilitar futuras visitas. Desativar pode reduzir a conveniência da navegação.</p>
+      </div>
+      <div class="toggle-switch">
+        <label class="toggle">
+          <input type="checkbox" id="toggle-functional" checked onchange="updateCard('functional',this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Desempenho -->
+    <div class="cookie-card" id="card-analytics">
+      <div class="cookie-card-icon">📊</div>
+      <div class="cookie-card-body">
+        <div class="cookie-tag tag-optional">Opcional</div>
+        <h3>Cookies de Desempenho</h3>
+        <p>Coletam dados anônimos sobre como os usuários navegam na plataforma (páginas visitadas, tempo de sessão, erros encontrados). Ajudam a melhorar o site. Nenhum dado pessoal identificável é coletado.</p>
+      </div>
+      <div class="toggle-switch">
+        <label class="toggle">
+          <input type="checkbox" id="toggle-analytics" checked onchange="updateCard('analytics',this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Marketing -->
+    <div class="cookie-card" id="card-marketing">
+      <div class="cookie-card-icon">📣</div>
+      <div class="cookie-card-body">
+        <div class="cookie-tag tag-optional">Opcional</div>
+        <h3>Cookies de Marketing</h3>
+        <p>Permitem exibir recomendações de produtos relevantes baseadas no seu histórico de navegação. Se desativados, você ainda verá produtos, mas sem personalização baseada nos seus interesses.</p>
+      </div>
+      <div class="toggle-switch">
+        <label class="toggle">
+          <input type="checkbox" id="toggle-marketing" onchange="updateCard('marketing',this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="savePreferences()">Salvar Preferências</button>
+    <p class="save-msg" id="save-msg">✅ Preferências salvas com sucesso!</p>
+
+    <h2>Tipos de Cookies Utilizados</h2>
+    <ul>
+      <li><strong>Sessão:</strong> expiram ao fechar o navegador — usados para manter o carrinho e a sessão de login;</li>
+      <li><strong>Persistentes:</strong> ficam armazenados por um período definido — usados para lembrar suas preferências;</li>
+      <li><strong>Próprios:</strong> definidos diretamente pela FlexBuy;</li>
+      <li><strong>Terceiros:</strong> definidos por parceiros como gateways de pagamento, para garantir a segurança das transações.</li>
+    </ul>
+
+    <h2>Como Gerenciar Cookies pelo Navegador</h2>
+    <p>Além das configurações acima, você pode gerenciar ou excluir cookies diretamente pelo seu navegador:</p>
+    <ul>
+      <li><strong>Google Chrome:</strong> Configurações → Privacidade e segurança → Cookies;</li>
+      <li><strong>Mozilla Firefox:</strong> Preferências → Privacidade e Segurança;</li>
+      <li><strong>Safari:</strong> Preferências → Privacidade;</li>
+      <li><strong>Microsoft Edge:</strong> Configurações → Privacidade, pesquisa e serviços.</li>
+    </ul>
+    <p>Atenção: bloquear todos os cookies pode prejudicar o funcionamento de partes do site, incluindo o carrinho de compras e o login.</p>
+
+    <h2>Dúvidas</h2>
+    <p>Se tiver dúvidas sobre o uso de cookies, entre em contato pelo nosso suporte via <a href="https://t.me/flexbuy" style="color:var(--blue);">Telegram</a> ou <a href="https://wa.me/5500000000000" style="color:var(--blue);">WhatsApp</a>. Consulte também nossa <a href="/privacidade" style="color:var(--blue);">Política de Privacidade</a>.</p>
+
+  </div>
+  </div>
+
+  <div id="footer-root"></div>
+  <script src="/js/main.js"></script>
+  <script src="/js/components.js"></script>
+  <script>
+    document.getElementById('header-root').innerHTML = renderHeader();
+    document.getElementById('footer-root').innerHTML = renderFooter();
+
+    function updateCard(type, active) {
+      const card = document.getElementById('card-' + type);
+      if (card) {
+        card.style.borderColor = active ? '#BFDBFE' : '#D1D5DB';
+        card.style.background  = active ? '#F0F7FF' : 'white';
+      }
+    }
+    // Init visual states
+    updateCard('functional', true);
+    updateCard('analytics', true);
+    updateCard('marketing', false);
+
+    function savePreferences() {
+      const prefs = {
+        functional: document.getElementById('toggle-functional').checked,
+        analytics:  document.getElementById('toggle-analytics').checked,
+        marketing:  document.getElementById('toggle-marketing').checked,
+        savedAt: new Date().toISOString()
+      };
+      // Store in cookie
+      document.cookie = 'flexbuy_cookies=' + JSON.stringify(prefs) + '; max-age=31536000; path=/';
+      const msg = document.getElementById('save-msg');
+      msg.style.display = 'block';
+      setTimeout(() => msg.style.display = 'none', 3000);
+    }
+
+    // Load saved preferences
+    const saved = document.cookie.split(';').find(c => c.trim().startsWith('flexbuy_cookies='));
+    if (saved) {
+      try {
+        const prefs = JSON.parse(saved.split('=')[1]);
+        document.getElementById('toggle-functional').checked = !!prefs.functional;
+        document.getElementById('toggle-analytics').checked  = !!prefs.analytics;
+        document.getElementById('toggle-marketing').checked  = !!prefs.marketing;
+        updateCard('functional', !!prefs.functional);
+        updateCard('analytics',  !!prefs.analytics);
+        updateCard('marketing',  !!prefs.marketing);
+      } catch(e) {}
+    }
+  </script>
+</body>
+</html>

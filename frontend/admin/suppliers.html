@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Fornecedores — FlexBuy Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div id="sidebar-root"></div>
+<div class="main-wrap">
+  <div class="topbar">
+    <div class="topbar-title">🏭 Fornecedores <span style="font-size:11px;background:var(--danger);color:white;padding:2px 7px;border-radius:4px;margin-left:6px">🔒 PRIVADO</span></div>
+    <div class="topbar-right">
+      <input class="search-input" type="text" placeholder="🔍 Buscar..." id="search-input" oninput="filterSuppliers()">
+      <button class="topbar-btn primary" onclick="openNew()">➕ Novo Fornecedor</button>
+    </div>
+  </div>
+  <div class="page-content">
+    <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center">
+      <span style="font-size:20px">🔒</span>
+      <div style="font-size:12px;color:#7F1D1D"><strong>Dados Confidenciais:</strong> Fornecedores são visíveis apenas aqui. Nunca aparecem para clientes.</div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏭 Lista de Fornecedores</div><span id="sup-count" style="font-size:12px;color:var(--gray-500)"></span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nome</th><th>País</th><th>Nicho</th><th>Link Privado 🔒</th><th>Prioridade</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="sup-body"><tr><td colspan="7" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="sup-modal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="sup-modal-title">Fornecedor</div><button class="modal-close" onclick="Modal.close('sup-modal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="s-id">
+      <div class="form-row">
+        <div class="form-group"><label>Nome *</label><input type="text" id="s-name" placeholder="Nome do fornecedor"></div>
+        <div class="form-group"><label>País</label><select id="s-country"><option value="BR">🇧🇷 Brasil</option><option value="CN">🇨🇳 China</option><option value="US">🇺🇸 EUA</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Nicho / Categoria</label><input type="text" id="s-cat" placeholder="Ex: Eletrônicos"></div>
+        <div class="form-group"><label>Prioridade</label><select id="s-priority"><option value="1">⭐ Alta (Principal)</option><option value="2" selected>Normal</option><option value="3">Baixa</option></select></div>
+      </div>
+      <div class="form-group"><label>URL do Catálogo 🔒</label><input type="url" id="s-url" placeholder="https://fornecedor.com.br"></div>
+      <div class="form-group"><label>Contato / WhatsApp</label><input type="text" id="s-contact" placeholder="(11) 99999-9999"></div>
+      <div class="form-group"><label>Notas Internas</label><textarea id="s-notes" placeholder="Margem, prazo, observações..."></textarea></div>
+      <label class="form-check"><input type="checkbox" id="s-active" checked> Fornecedor Ativo</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('sup-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSupplier()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+<script src="/admin/admin.js"></script>
+<script>
+Auth.guard();
+document.getElementById("sidebar-root").innerHTML = renderSidebar("suppliers");
+let allSuppliers=[];
+const flags={"BR":"🇧🇷","CN":"🇨🇳","US":"🇺🇸","OTHER":"🌍"};
+
+async function loadSuppliers(){
+  try { allSuppliers=await Api.get("/admin/suppliers"); document.getElementById("sup-count").textContent=allSuppliers.length+" fornecedores"; renderTable(allSuppliers); }
+  catch(e){ Toast.show("Erro: "+e.message,"error"); }
+}
+function renderTable(list){
+  if(!list.length){ document.getElementById("sup-body").innerHTML="<tr><td colspan=\"7\"><div class=\"empty-state\"><div class=\"empty-icon\">🏭</div><h4>Nenhum fornecedor</h4></div></td></tr>"; return; }
+  document.getElementById("sup-body").innerHTML=list.map(s=>`<tr>
+    <td><div style="font-weight:700">${s.name}</div>${s.contact?`<div style="font-size:11px;color:var(--gray-500)">${s.contact}</div>`:""}</td>
+    <td>${flags[s.country]||"🌍"} ${s.country}</td>
+    <td>${s.category_focus?`<span class="badge badge-blue">${s.category_focus}</span>`:"—"}</td>
+    <td>${s.supplier_url?`<a href="${s.supplier_url}" target="_blank" class="btn btn-ghost btn-sm">🔗 Acessar</a>`:"—"}</td>
+    <td>${s.priority===1?'<span class="badge badge-orange">⭐ Alta</span>':s.priority===2?'<span class="badge badge-blue">Normal</span>':'<span class="badge badge-gray">Baixa</span>'}</td>
+    <td><span class="badge ${s.is_active?"badge-green":"badge-red"}">${s.is_active?"Ativo":"Inativo"}</span></td>
+    <td><div style="display:flex;gap:4px"><button class="btn btn-ghost btn-sm" onclick="openEdit(${s.id})">✏️</button><button class="btn btn-danger btn-sm" onclick="deactivate(${s.id})">🗑️</button></div></td>
+  </tr>`).join("");
+}
+function filterSuppliers(){ const q=document.getElementById("search-input").value.toLowerCase(); renderTable(q?allSuppliers.filter(s=>s.name.toLowerCase().includes(q)||(s.category_focus||"").toLowerCase().includes(q)):allSuppliers); }
+function openNew(){ ["s-id","s-name","s-cat","s-url","s-contact","s-notes"].forEach(id=>document.getElementById(id).value=""); document.getElementById("s-country").value="BR"; document.getElementById("s-priority").value="2"; document.getElementById("s-active").checked=true; document.getElementById("sup-modal-title").textContent="➕ Novo Fornecedor"; Modal.open("sup-modal"); }
+function openEdit(id){ const s=allSuppliers.find(x=>x.id===id); if(!s) return; document.getElementById("s-id").value=s.id; document.getElementById("s-name").value=s.name; document.getElementById("s-country").value=s.country||"BR"; document.getElementById("s-cat").value=s.category_focus||""; document.getElementById("s-priority").value=s.priority||2; document.getElementById("s-url").value=s.supplier_url||""; document.getElementById("s-contact").value=s.contact||""; document.getElementById("s-notes").value=s.notes||""; document.getElementById("s-active").checked=!!s.is_active; document.getElementById("sup-modal-title").textContent="✏️ Editar Fornecedor"; Modal.open("sup-modal"); }
+async function deactivate(id){ if(!confirm("Desativar fornecedor?")) return; try{ await Api.del(`/admin/suppliers/${id}`); Toast.show("Desativado","success"); loadSuppliers(); } catch(e){ Toast.show(e.message,"error"); } }
+async function saveSupplier(){ const id=document.getElementById("s-id").value; const name=document.getElementById("s-name").value.trim(); if(!name){ Toast.show("Nome obrigatório","warning"); return; } const payload={name,country:document.getElementById("s-country").value,category_focus:document.getElementById("s-cat").value,supplier_url:document.getElementById("s-url").value,contact:document.getElementById("s-contact").value,notes:document.getElementById("s-notes").value,priority:parseInt(document.getElementById("s-priority").value),is_active:document.getElementById("s-active").checked}; try{ if(id){ await Api.put(`/admin/suppliers/${id}`,payload); Toast.show("Atualizado!","success"); } else { await Api.post("/admin/suppliers",payload); Toast.show("Criado!","success"); } Modal.close("sup-modal"); loadSuppliers(); } catch(e){ Toast.show(e.message,"error"); } }
+loadSuppliers();
+</script></body></html>
